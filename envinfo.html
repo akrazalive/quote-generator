@@ -1,0 +1,128 @@
+# Database
+DATABASE_URL="postgresql://postgres:Codeplayer123!@db.pyoxqyexczlfzyacjkms.supabase.co:5432/postgres"
+
+# Authentication
+NEXTAUTH_SECRET="your-secret-here"
+NEXTAUTH_URL="http://localhost:3000"
+
+# Google Maps
+GOOGLE_MAPS_API_KEY="your-google-maps-api-key"
+
+# OpenAI
+OPENAI_API_KEY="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"
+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
+# Storage
+R2_ACCESS_KEY_ID="..."
+R2_SECRET_ACCESS_KEY="..."
+R2_ENDPOINT="..."
+R2_BUCKET_NAME="..."
+
+# Zoho CRM
+ZOHO_CLIENT_ID="..."
+ZOHO_CLIENT_SECRET="..."
+ZOHO_REFRESH_TOKEN="..."
+
+# Frontend Google Maps key (public)
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY="your-frontend-browser-key-here"
+
+# Backend Google Maps key (server-side)
+GOOGLE_MAPS_API_KEY="your-backend-server-key-here"
+
+# Other common environment variables you might need:
+NEXT_PUBLIC_SITE_URL="http://localhost:3000"
+NEXTAUTH_SECRET="your-secret-here" # generate with: openssl rand -base64 32
+NEXTAUTH_URL="http://localhost:3000"
+
+
+google maps key
+AIzaSyCpzfgxA7x_pe1iJ923rYrjTDVnYuAeYzE
+
+AIzaSyDtR4BuUfzcixQHx6q9NCAJt1buqwNkrEU
+
+
+next public google maps api key
+AIzaSyBBpZhuqil8k9BMbVc5hzuG6TQSxxjPyqg
+
+bACK END google maps key
+AIzaSyA2j3bdqK8ccBjv3lZPZMtBY0ljOy-mwCs
+
+
+
+# ============================================
+# DATABASE CONFIGURATION
+# ============================================
+DATABASE_URL="postgresql://postgres:Codeplayer123!@db.pyoxqyexczlfzyacjkms.supabase.co:5432/postgres"
+
+# ============================================
+# AUTHENTICATION (NextAuth.js)
+# ============================================
+NEXTAUTH_SECRET="your-secret-here"
+NEXTAUTH_URL="http://localhost:3000"
+
+# To generate a proper secret, run:
+# openssl rand -base64 32
+
+# ============================================
+# GOOGLE MAPS API KEYS
+# ============================================
+# ⚠️ IMPORTANT: Use different keys for frontend/backend for security
+
+# Frontend (Browser) - Used for autocomplete
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY="AIzaSyBBpZhuqil8k9BMbVc5hzuG6TQSxxjPyqg"
+
+# Backend (Server) - Used for Places API, Street View, etc.
+GOOGLE_MAPS_API_KEY="AIzaSyA2j3bdqK8ccBjv3lZPZMtBY0ljOy-mwCs"
+
+# ============================================
+# OPENAI API KEYS
+# ============================================
+# Your OpenAI API key (choose one, both seem to be provided)
+OPENAI_API_KEY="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"
+
+# Alternative OpenAI key (if first doesn't work)
+# OPENAI_API_KEY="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"
+
+# ============================================
+# CLOUDFLARE R2 STORAGE (For PDFs and Images)
+# ============================================
+R2_ACCESS_KEY_ID="..."
+R2_SECRET_ACCESS_KEY="..."
+R2_ENDPOINT="https://r2.cloudflarestorage.com"
+R2_BUCKET_NAME="quote-generator"
+
+# ============================================
+# ZOHO CRM INTEGRATION
+# ============================================
+ZOHO_CLIENT_ID="..."
+ZOHO_CLIENT_SECRET="..."
+ZOHO_REFRESH_TOKEN="..."
+ZOHO_ACCESS_TOKEN=""
+
+# ============================================
+# APPLICATION SETTINGS
+# ============================================
+NEXT_PUBLIC_SITE_URL="http://localhost:3000"
+
+# Default tax rate (13% for Canada)
+DEFAULT_TAX_RATE="0.13"
+
+# Quote validity period in days
+QUOTE_VALIDITY_DAYS="30"
+
+# ============================================
+# DEVELOPMENT SETTINGS
+# ============================================
+# Set to 'development' or 'production'
+NODE_ENV="development"
+
+# Enable detailed logging
+DEBUG="app:*"
+
+# ============================================
+# EMAIL SETTINGS (For sending quotes)
+# ============================================
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="your-email@gmail.com"
+SMTP_PASSWORD="your-app-password"
+SMTP_FROM="quotes@yourcompany.com"
