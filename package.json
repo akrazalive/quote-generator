@@ -9,9 +9,17 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^3.0.9",
+    "@googlemaps/google-maps-services-js": "^3.4.2",
+    "@trigger.dev/sdk": "^4.3.2",
+    "google-maps-api": "^2.0.1",
+    "html-pdf": "^3.0.1",
     "next": "16.1.1",
+    "openai": "^6.16.0",
+    "puppeteer": "^24.35.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "trigger.dev": "^4.3.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
