@@ -1,0 +1,27 @@
+src/
+├── app/
+│   ├── api/
+│   │   ├── quotes/
+│   │   ├── images/
+│   │   ├── pdf/
+│   │   └── ai/
+│   ├── dashboard/
+│   ├── quotes/
+│   └── layout.tsx
+├── components/
+│   ├── QuoteForm.tsx
+│   ├── QuotePreview.tsx
+│   ├── AddressAutocomplete.tsx
+│   └── PDFViewer.tsx
+├── lib/
+│   ├── database.ts
+│   ├── google-maps.ts
+│   ├── openai.ts
+│   ├── pdf-generator.ts
+│   └── zoho-crm.ts
+├── services/
+│   ├── ImageResolver.ts
+│   ├── AIComposer.ts
+│   ├── QuoteEngine.ts
+│   └── PDFRenderer.ts
+└── utils/

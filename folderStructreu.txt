@@ -1,0 +1,42 @@
+quote-generator/
+├── prisma/
+│   └── schema.prisma
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── quotes/
+│   │   │   │   ├── route.ts
+│   │   │   │   └── generate/route.ts
+│   │   │   ├── images/
+│   │   │   │   └── resolve/route.ts
+│   │   │   └── auth/
+│   │   │       └── [...nextauth]/
+│   │   │           └── route.ts
+│   │   ├── dashboard/
+│   │   │   └── page.tsx
+│   │   ├── quotes/
+│   │   │   ├── new/
+│   │   │   │   └── page.tsx
+│   │   │   └── [id]/
+│   │   │       └── page.tsx
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── components/
+│   │   ├── AddressAutocomplete.tsx
+│   │   ├── QuoteForm.tsx
+│   │   ├── QuotePreview.tsx
+│   │   └── ui/
+│   │       ├── button.tsx
+│   │       ├── input.tsx
+│   │       ├── label.tsx
+│   │       └── card.tsx
+│   ├── lib/
+│   │   ├── db.ts
+│   │   ├── google-maps.ts
+│   │   └── auth.ts
+│   └── services/
+│       ├── ImageResolver.ts
+│       └── QuoteEngine.ts
+├── .env.local
+├── package.json
+└── tsconfig.json
