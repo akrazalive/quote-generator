@@ -1,5 +1,6 @@
 // app/quotes/[id]/page.tsx
 import { db } from '@/lib/db';
+import GeneratePDFButton from './GeneratePDFButton';
 
 interface QuoteDetailPageProps {
   params: {
@@ -7,8 +8,13 @@ interface QuoteDetailPageProps {
   };
 }
 
+// In your quote detail page, add this function
+
+
 export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) {
-  const { id } = params;
+  const { id } = await params;
+
+  console.log(`Fetching quote with ID: ${id}`);
   
   // Fetch the actual quote from your database
   const quote = await db.quote.findUnique({
@@ -29,6 +35,8 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
   // Format dates
   const createdAt = new Date(quote.createdAt).toLocaleDateString();
   const expiresAt = quote.expiresAt ? new Date(quote.expiresAt).toLocaleDateString() : 'N/A';
+
+
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
@@ -202,9 +210,7 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
               📄 View PDF
             </a>
           ) : (
-            <button className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition">
-              Generate PDF
-            </button>
+          <GeneratePDFButton quote={{ id: quote.id, quoteNumber: quote.quoteNumber }} />
           )}
           
           <button className="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition">

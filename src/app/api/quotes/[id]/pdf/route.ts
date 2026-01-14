@@ -1,0 +1,55 @@
+// app/api/quotes/[id]/pdf/route.ts
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { PDFGenerator } from '@/services/PDFGenerator';
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const { id } = await params;
+    
+    const quote = await db.quote.findUnique({
+      where: { id },
+      include: {
+        user: {
+          include: {
+            companyConfig: true
+          }
+        }
+      }
+    });
+
+    if (!quote) {
+      return NextResponse.json(
+        { error: 'Quote not found' },
+        { status: 404 }
+      );
+    }
+
+    const pdfGenerator = new PDFGenerator();
+    const companyInfo = quote.user.companyConfig || {
+      companyName: quote.user.companyName || 'Northern Touch Property Care',
+      address: '639 Dupont Street, Toronto, ON',
+      phone: '416-688-6273',
+      email: 'info@northerntouch.com'
+    };
+
+    const pdfBuffer = await pdfGenerator.generateQuotePDF(quote, companyInfo);
+
+    // Create response with PDF
+    const response = new NextResponse(pdfBuffer);
+    response.headers.set('Content-Type', 'application/pdf');
+    response.headers.set('Content-Disposition', `attachment; filename="quote-${quote.quoteNumber}.pdf"`);
+    
+    return response;
+
+  } catch (error) {
+    console.error('Error generating PDF:', error);
+    return NextResponse.json(
+      { error: 'Failed to generate PDF' },
+      { status: 500 }
+    );
+  }
+}
