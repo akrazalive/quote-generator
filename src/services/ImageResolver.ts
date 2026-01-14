@@ -1,4 +1,4 @@
-import { googleMaps } from '@/lib/google-maps';
+import { googleMaps } from '@/lib/googlemaps';
 import { db } from '@/lib/db';
 
 export class ImageResolver {
