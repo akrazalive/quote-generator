@@ -1,0 +1,375 @@
+What you’re building
+A web app where you enter:
+Address (and optional unit, city, postal code)
+
+
+Price (and optional scope, timeline, add-ons)
+
+
+A few business inputs you provide once (company name, logo, terms, payment info, services, disclaimers, etc.)
+
+
+And it outputs:
+A beautiful PDF quote
+
+
+With an image of the building/location that matches the address
+
+
+With the rest of the quote text and line items auto-filled by AI + your pre-loaded data
+
+
+
+The safest way to get a building image from an address
+Option A (most reliable): Google Places Photo + Place ID
+Flow:
+Convert address → find Place via Places API (Text Search or Autocomplete)
+
+
+Get place_id
+
+
+Fetch a photo using Place Photos (New) and embed it in the PDF
+
+
+This is usually better than “Google Images” because it’s tied to a real place record, and the photo pipeline is meant for apps.
+Option B (most consistent facade shot): Street View Static API
+Flow:
+Address → lat/lng using Geocoding
+
+
+Call Street View Static API to get a “front of building” image
+
+
+This often produces a clean, predictable “building shot” even when place photos are missing.
+Option C (general image search): Programmable Search (Custom Search JSON API)
+You can query image results via Google’s Custom Search JSON API
+ This is closer to “Google Images style”, but it’s more variable (irrelevant images happen), and you must respect usage and licensing constraints.
+If you want “best quality + least headaches”, I’d implement A + B with fallback:
+Try Place Photos first
+
+
+If none, use Street View Static
+
+
+If both fail, show a placeholder image or request the user upload one
+
+
+
+The AI part (how “AI-driven” should work)
+You don’t want AI to invent numbers. You want AI to:
+Choose the right template
+
+
+Write the scope narrative clearly
+
+
+Format assumptions, exclusions, next steps
+
+
+Optionally suggest upsells (optional line items) based on your rules
+
+
+Best practice:
+Pricing math stays deterministic (your code)
+
+
+AI generates language + selects from allowed options
+
+
+Example:
+You provide a dataset like:
+
+
+Service catalog (items, descriptions, base rates, minimums)
+
+
+Business rules (min callout fee, travel fee zones, tax rules)
+
+
+Standard terms (deposit, payment due, validity period)
+
+
+AI receives the structured data and returns a structured JSON quote draft (not free text)
+
+
+
+Recommended system design (simple and scalable)
+Frontend
+Next.js (or any React UI)
+
+
+Form: address, quote type, price or measurements, add-ons
+
+
+Preview page: shows the quote before PDF export
+
+
+Backend services
+Quote Engine (deterministic)
+
+
+Computes line items, totals, taxes, discounts
+
+
+Enforces your rules and minimums
+
+
+AI Composer
+
+
+Input: structured quote data + your company defaults
+
+
+Output: structured sections (summary, scope, assumptions, exclusions, next steps)
+
+
+Image Resolver
+
+
+Input: address
+
+
+Output: a usable image URL or cached image blob
+
+
+Strategy: Places Photos → Street View Static → fallback
+
+
+PDF Renderer
+ Two solid approaches:
+
+
+HTML template + Playwright/Puppeteer → PDF (best for “beautiful” layouts)
+
+
+Or native PDF libs (PDFKit / ReportLab) if you want fully programmatic layouts
+
+
+Storage
+Save every quote as:
+
+
+Quote JSON (the truth)
+
+
+Rendered PDF file
+
+
+Cached property image (so you don’t re-bill APIs repeatedly)
+
+
+Cost controls
+Cache the resolved image for each address/place_id
+
+
+Add daily quota limits for Maps APIs
+
+
+
+Step-by-step build plan
+Step 1: Define your quote data model (foundation)
+Create a schema like:
+Customer info (name, email, phone)
+
+
+Site address (raw, normalized, lat/lng, place_id)
+
+
+Job type (service category)
+
+
+Line items (name, qty, unit, unit price, amount)
+
+
+Totals (subtotal, tax, total)
+
+
+Content blocks (AI-generated but stored as text fields)
+
+
+Validity date, payment terms
+
+
+Image (source, url, cached file reference)
+
+
+Step 2: Build the image resolver
+Implement:
+Places Text Search/Autocomplete → place_id
+
+
+Place Photos (New) → image
+
+
+If no photos: Street View Static by lat/lng
+
+
+Step 3: Build the quote generator UI
+Address autocomplete (great UX)
+
+
+“Quote type” selection
+
+
+Price inputs
+
+
+Live preview of totals and scope text
+
+
+Step 4: Add the AI composer (structured output)
+Use a prompt style like:
+“Return JSON with keys: executive_summary, scope_of_work, assumptions, exclusions, schedule, warranty, next_steps”
+
+
+Provide your approved phrases and allowed options
+
+
+Block unsafe invention: “Do not change totals; do not invent discounts; only describe provided line items.”
+
+
+Step 5: Render a premium PDF
+Use HTML/CSS template:
+Cover-like header with logo + quote number
+
+
+Big total + acceptance CTA
+
+
+Property image banner
+
+
+Clean tables
+
+
+Terms section
+
+
+Signature/acceptance block
+
+
+Then render:
+HTML → PDF via Playwright/Puppeteer
+
+
+Step 6: Save + share
+Store PDF
+
+
+Email link to customer
+
+
+Track status: Draft, Sent, Accepted, Expired
+—--
+
+Recommended stack
+App framework
+Next.js (App Router) + TypeScript
+
+
+UI
+Tailwind CSS + shadcn/ui
+
+
+Database
+Postgres (Neon or Supabase) + Prisma
+
+
+Auth
+Auth.js (NextAuth) with:
+
+
+Email magic links (fastest for B2B)
+
+
+Or Google/Microsoft SSO if clients want it
+
+
+Roles and permissions stored in Postgres (Admin, Sales, Manager)
+
+
+PDF generation
+HTML/CSS template + Playwright (Chromium) → PDF
+
+
+Best way to get “beautiful” PDFs without fighting PDF layout libraries
+
+
+Address → building image
+Google Maps Platform
+
+
+Places Autocomplete
+
+
+Place Details + Place Photos
+
+
+Street View Static as fallback
+
+
+Zoho CRM integration
+Direct Zoho CRM REST API using OAuth 2.0 (Authorization Code flow)
+
+
+You store refresh tokens encrypted and refresh access tokens as needed
+
+
+Background jobs (important for reliability)
+Trigger.dev or Inngest (serverless-friendly), or BullMQ if you run a worker
+
+
+Use jobs for: Zoho sync, PDF generation, image fetch, email sending, retries
+
+
+File storage
+Cloudflare R2 or AWS S3 for PDFs + cached building images
+
+
+Deployment
+Vercel for Next.js
+
+
+DB on Neon/Supabase
+
+
+Worker (if needed) on Render/Fly.io (or Trigger.dev/Inngest so you don’t manage servers)
+
+
+
+How the Zoho CRM integration should work (clean pattern)
+You want sync to be async, not blocking the quote generation.
+User creates quote in your app
+
+
+App generates the PDF + stores it
+
+
+Background job pushes to Zoho:
+
+
+Create/update Contact/Account
+
+
+Create Deal (optional)
+
+
+Attach the PDF or store a link to it (depending on your module setup)
+
+
+Store Zoho record IDs in your DB for future updates
+
+
+Zoho uses OAuth 2.0, scopes, and access tokens, so plan for:
+OAuth consent + redirect URL
+
+
+Refresh token rotation and storage
+
+
+Scopes limited to the modules you touch (Contacts/Deals/Quotes/etc.)
+
+
+Also design for API usage limits and batch rules (Zoho docs call out record limits per request and rolling windows). 
+
