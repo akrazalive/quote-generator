@@ -8,9 +8,30 @@ declare global {
   }
 }
 
+interface PlaceResult {
+  formatted_address: string;
+  address_components: any[];
+  geometry: {
+    location: {
+      lat: () => number;
+      lng: () => number;
+    };
+  };
+  place_id: string;
+}
+
 interface AddressAutocompleteProps {
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, details?: {
+    street?: string;
+    city?: string;
+    postalCode?: string;
+    province?: string;
+    country?: string;
+    lat?: number;
+    lng?: number;
+    placeId?: string;
+  }) => void;
   required?: boolean;
 }
 
@@ -50,13 +71,53 @@ export default function AddressAutocomplete({ value, onChange, required }: Addre
 
     autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
       types: ['address'],
-      componentRestrictions: { country: 'ca' } // Canada by default
+      componentRestrictions: { country: 'ca' },
+      fields: ['address_components', 'formatted_address', 'geometry', 'place_id']
     });
 
     autocompleteRef.current.addListener('place_changed', () => {
-      const place = autocompleteRef.current.getPlace();
+      const place: PlaceResult = autocompleteRef.current.getPlace();
+      
       if (place && place.formatted_address) {
-        onChange(place.formatted_address);
+        // Parse address components
+        let street = '';
+        let city = '';
+        let postalCode = '';
+        let province = '';
+        let country = '';
+        
+        if (place.address_components) {
+          place.address_components.forEach((component: any) => {
+            const types = component.types;
+            if (types.includes('street_number') && types.includes('route')) {
+              street = component.long_name;
+            } else if (types.includes('locality')) {
+              city = component.long_name;
+            } else if (types.includes('administrative_area_level_1')) {
+              province = component.long_name;
+            } else if (types.includes('postal_code')) {
+              postalCode = component.long_name;
+            } else if (types.includes('country')) {
+              country = component.long_name;
+            }
+          });
+        }
+
+        // Get coordinates
+        const lat = place.geometry?.location?.lat() || undefined;
+        const lng = place.geometry?.location?.lng() || undefined;
+        
+        // Pass all details to parent
+        onChange(place.formatted_address, {
+          street,
+          city,
+          postalCode,
+          province,
+          country,
+          lat,
+          lng,
+          placeId: place.place_id
+        });
       }
     });
 

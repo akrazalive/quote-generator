@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { QuoteEngine } from '@/services/QuoteEngine';
 import { ImageResolver } from '@/services/ImageResolver';
-
-// For now, we'll use a mock user ID
-// In production, you'll get this from authentication
-const MOCK_USER_ID = 'mock-user-123';
+import { GoogleMapsService } from '@/lib/googlemaps'; // Add this
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,10 +18,26 @@ export async function POST(request: NextRequest) {
 
     const quoteEngine = new QuoteEngine();
     const imageResolver = new ImageResolver();
+    const googleMaps = new GoogleMapsService(); // Create instance
 
-    // Step 1: Create the quote
+    // NEW: Get geolocation data first
+    let lat: number | undefined;
+    let lng: number | undefined;
+    let placeId: string | undefined;
+
+    try {
+      const location = await googleMaps.geocodeAddress(body.address);
+      if (location) {
+        lat = location.lat;
+        lng = location.lng;
+      }
+    } catch (error) {
+      console.log('Geocoding failed:', error);
+    }
+
+    // Step 1: Create the quote WITH geolocation data
     const quote = await quoteEngine.generateQuote({
-      userId: MOCK_USER_ID,
+      userId: "345",
       addressRaw: body.address,
       addressUnit: body.unit,
       addressCity: body.city,
@@ -38,8 +51,23 @@ export async function POST(request: NextRequest) {
       customerPhone: body.customerPhone
     });
 
-    // Step 2: Get building image (async - don't wait for it)
-    imageResolver.resolveBuildingImage(body.address)
+    // Update quote with lat/lng if we have them
+// Immediately update with place data if provided
+    if (body.lat && body.lng) {
+      await db.quote.update({
+        where: { id: quote.id },
+        data: {
+          lat: parseFloat(body.lat),
+          lng: parseFloat(body.lng),
+          placeId: body.placeId || undefined
+        }
+      });
+      console.log('✅ Saved lat/lng/placeId to quote');
+    }
+
+
+    // Step 2: Get building image (async)
+    imageResolver.resolveBuildingImage(body.address,body.placeId)
       .then(async (imageResult) => {
         // Update quote with image info
         await db.quote.update({
@@ -47,7 +75,7 @@ export async function POST(request: NextRequest) {
           data: {
             buildingImageUrl: imageResult.url,
             buildingImageSource: imageResult.source,
-            placeId: imageResult.placeId
+            placeId: imageResult.placeId || placeId
           }
         });
       })
