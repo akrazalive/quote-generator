@@ -93,6 +93,7 @@ export class ImageResolver {
         await db.imageCache.create({
           data: {
             address,
+            placeId: providedPlaceId,
             imageUrl: streetViewUrl,
             source: 'streetview'
           }
@@ -115,6 +116,7 @@ export class ImageResolver {
     await db.imageCache.create({
       data: {
         address,
+        placeId: providedPlaceId,
         imageUrl: placeholderUrl,
         source: 'placeholder'
       }

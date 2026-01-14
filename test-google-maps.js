@@ -1,29 +1,33 @@
 require('dotenv').config({ path: '.env.local' });
 
-console.log('Testing Google Maps API key...');
-console.log('API Key exists:', !!process.env.GOOGLE_MAPS_API_KEY);
-
-// Test the API
-async function test() {
+async function testPlaceId() {
+  const placeId = 'EilLb2x5bmNodWsgQ3JlcywgU2Fza2F0b29uLCBTSyBTN1QsIENhbmFkYSIuKiwKFAoSCUkdETmj8QRTEbg6qndEx5jEEhQKEgkrme1Hv_YEUxGQJneVMp4EBQ';
   const apiKey = process.env.GOOGLE_MAPS_API_KEY;
   
-  // Test geocoding
+  console.log('Testing placeId:', placeId.substring(0, 30) + '...');
+  console.log('API Key present:', !!apiKey);
+  
   try {
-    const response = await fetch(
-      `https://maps.googleapis.com/maps/api/geocode/json?address=1600+Amphitheatre+Parkway,+Mountain+View,+CA&key=${apiKey}`
-    );
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,photos,formatted_address&key=${apiKey}`;
+    console.log('Request URL:', url.substring(0, 100) + '...');
+    
+    const response = await fetch(url);
     const data = await response.json();
     
-    if (data.status === 'OK') {
-      console.log('✅ Google Maps API key is working!');
-      console.log('Location:', data.results[0].formatted_address);
-      console.log('Lat/Lng:', data.results[0].geometry.location);
-    } else {
-      console.log('❌ Google Maps API error:', data.status, data.error_message);
+    console.log('\nResponse:');
+    console.log('Status:', data.status);
+    console.log('Error message:', data.error_message || 'none');
+    console.log('Has result:', !!data.result);
+    
+    if (data.result) {
+      console.log('Name:', data.result.name);
+      console.log('Address:', data.result.formatted_address);
+      console.log('Photos count:', data.result.photos?.length || 0);
     }
+    
   } catch (error) {
-    console.log('❌ Network error:', error.message);
+    console.error('Error:', error.message);
   }
 }
 
-test();
+testPlaceId();

@@ -8,18 +8,6 @@ declare global {
   }
 }
 
-interface PlaceResult {
-  formatted_address: string;
-  address_components: any[];
-  geometry: {
-    location: {
-      lat: () => number;
-      lng: () => number;
-    };
-  };
-  place_id: string;
-}
-
 interface AddressAutocompleteProps {
   value: string;
   onChange: (value: string, details?: {
@@ -39,6 +27,7 @@ export default function AddressAutocomplete({ value, onChange, required }: Addre
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<any>(null);
+  const [isPlaceSelected, setIsPlaceSelected] = useState(false);
 
   // Load Google Maps JavaScript API
   useEffect(() => {
@@ -69,16 +58,25 @@ export default function AddressAutocomplete({ value, onChange, required }: Addre
   useEffect(() => {
     if (!scriptLoaded || !inputRef.current) return;
 
+    // Clear previous autocomplete
+    if (autocompleteRef.current) {
+      window.google.maps.event.clearInstanceListeners(autocompleteRef.current);
+    }
+
     autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
       types: ['address'],
       componentRestrictions: { country: 'ca' },
       fields: ['address_components', 'formatted_address', 'geometry', 'place_id']
     });
 
+    // Listen for place selection
     autocompleteRef.current.addListener('place_changed', () => {
-      const place: PlaceResult = autocompleteRef.current.getPlace();
+      const place = autocompleteRef.current.getPlace();
+      console.log('📍 Place selected:', place);
       
       if (place && place.formatted_address) {
+        setIsPlaceSelected(true);
+        
         // Parse address components
         let street = '';
         let city = '';
@@ -89,15 +87,32 @@ export default function AddressAutocomplete({ value, onChange, required }: Addre
         if (place.address_components) {
           place.address_components.forEach((component: any) => {
             const types = component.types;
-            if (types.includes('street_number') && types.includes('route')) {
-              street = component.long_name;
-            } else if (types.includes('locality')) {
+            
+            // Find street address
+            if (types.includes('street_number')) {
+              street = component.long_name + ' ';
+            }
+            if (types.includes('route')) {
+              street += component.long_name;
+            }
+            
+            // Find city
+            if (types.includes('locality')) {
               city = component.long_name;
-            } else if (types.includes('administrative_area_level_1')) {
-              province = component.long_name;
-            } else if (types.includes('postal_code')) {
+            }
+            
+            // Find postal code
+            if (types.includes('postal_code')) {
               postalCode = component.long_name;
-            } else if (types.includes('country')) {
+            }
+            
+            // Find province
+            if (types.includes('administrative_area_level_1')) {
+              province = component.short_name; // Use short (ON, BC, etc.)
+            }
+            
+            // Find country
+            if (types.includes('country')) {
               country = component.long_name;
             }
           });
@@ -107,9 +122,20 @@ export default function AddressAutocomplete({ value, onChange, required }: Addre
         const lat = place.geometry?.location?.lat() || undefined;
         const lng = place.geometry?.location?.lng() || undefined;
         
+        console.log('📍 Parsed details:', {
+          street,
+          city,
+          postalCode,
+          province,
+          country,
+          lat,
+          lng,
+          placeId: place.place_id
+        });
+        
         // Pass all details to parent
         onChange(place.formatted_address, {
-          street,
+          street: street.trim(),
           city,
           postalCode,
           province,
@@ -128,19 +154,26 @@ export default function AddressAutocomplete({ value, onChange, required }: Addre
     };
   }, [scriptLoaded, onChange]);
 
+  // Also handle manual input changes
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    onChange(newValue);
+    setIsPlaceSelected(false);
+  };
+
   return (
     <div>
       <input
         ref={inputRef}
         type="text"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={handleInputChange}
         className="w-full p-2 border rounded"
-        placeholder="Enter address..."
+        placeholder="Enter address and select from dropdown..."
         required={required}
       />
       <p className="text-xs text-gray-500 mt-1">
-        Start typing and select from suggestions
+        {isPlaceSelected ? '✅ Address selected from dropdown' : 'Type and select from suggestions'}
       </p>
     </div>
   );
