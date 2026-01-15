@@ -5,7 +5,7 @@ import { PDFGenerator } from '@/services/PDFGenerator';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
@@ -39,9 +39,12 @@ export async function GET(
     const pdfBuffer = await pdfGenerator.generateQuotePDF(quote, companyInfo);
 
     // Create response with PDF
-    const response = new NextResponse(pdfBuffer);
-    response.headers.set('Content-Type', 'application/pdf');
-    response.headers.set('Content-Disposition', `attachment; filename="quote-${quote.quoteNumber}.pdf"`);
+    const response = new NextResponse(pdfBuffer as unknown as ArrayBuffer, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="quote-${quote.quoteNumber}.pdf"`
+      }
+    });
     
     return response;
 

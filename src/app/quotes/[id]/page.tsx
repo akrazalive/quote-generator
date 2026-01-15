@@ -3,9 +3,9 @@ import { db } from '@/lib/db';
 import GeneratePDFButton from './GeneratePDFButton';
 
 interface QuoteDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 // In your quote detail page, add this function

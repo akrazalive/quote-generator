@@ -1,6 +1,6 @@
 // services/PDFGenerator.ts
 import puppeteer from 'puppeteer';
-import { Quote } from '@prisma/client';
+import { Quote } from '@/generated/prisma';
 
 export class PDFGenerator {
   async generateQuotePDF(quote: Quote, companyInfo?: any): Promise<Buffer> {
@@ -142,6 +142,6 @@ export class PDFGenerator {
     });
     
     await browser.close();
-    return pdf;
+    return Buffer.from(pdf);
   }
 }
