@@ -1,5 +1,3 @@
-// services/PDFGenerator.ts
-import puppeteer from 'puppeteer';
 import { Quote } from '@/generated/prisma';
 
 export class PDFGenerator {
@@ -122,26 +120,66 @@ export class PDFGenerator {
   }
 
   private async htmlToPDF(html: string): Promise<Buffer> {
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    });
-    
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0' });
-    
-    const pdf = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-      margin: {
-        top: '50px',
-        bottom: '50px',
-        left: '50px',
-        right: '50px'
+    console.log('Generating PDF with HTML length:', html.length);
+    try {
+      // Check if we have PDFSHIFT_API_KEY
+      const apiKey = process.env.PDFSHIFT_API_KEY;
+      console.log( apiKey);
+      
+      if (!apiKey) {
+        // Fallback to jsPDF if no API key (for local development)
+        console.warn('PDFSHIFT_API_KEY not found, using jsPDF fallback');
+        return this.htmlToPDFFallback(html);
       }
-    });
+
+     const response = await fetch('https://api.pdfshift.io/v3/convert/pdf', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-API-Key': apiKey  // Correct header
+    },
+    body: JSON.stringify({
+      source: html,  // Direct HTML content
+     
+      // Add these for better compatibility:
+      landscape: false,
+      use_print: false,
     
-    await browser.close();
-    return Buffer.from(pdf);
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`PDFShift API error: ${response.status} - ${errorText}`);
+  }
+
+  const pdfBuffer = await response.arrayBuffer();
+  return Buffer.from(pdfBuffer);
+
+
+    } catch (error) {
+      console.error('PDFShift failed, using fallback:', error);
+      // Fallback to jsPDF
+      return this.htmlToPDFFallback(html);
+    }
+  }
+
+  private async htmlToPDFFallback(html: string): Promise<Buffer> {
+    // Local fallback using jsPDF (for when API fails or no API key)
+    const { jsPDF } = await import('jspdf');
+    
+    const doc = new jsPDF();
+    
+    // Simple fallback - extract text and create basic PDF
+    const textContent = html
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    
+    const lines = doc.splitTextToSize(textContent, 180);
+    doc.text(lines, 10, 10);
+    
+    const pdfOutput = doc.output('arraybuffer');
+    return Buffer.from(pdfOutput);
   }
 }
