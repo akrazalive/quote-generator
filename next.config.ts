@@ -15,7 +15,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: 'standalone', // Required for Vercel
   experimental: {
-    serverComponentsExternalPackages: ['puppeteer', 'jspdf'], // Add problematic packages
+   
   },
   // Remove reactCompiler for now (experimental)
 };
