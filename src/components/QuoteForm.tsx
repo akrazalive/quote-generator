@@ -1,35 +1,618 @@
+// components/QuoteForm.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, memo } from 'react';
 import AddressAutocomplete from './AddressAutocomplete';
 import { useRouter } from 'next/navigation';
 
+interface FormData {
+  // Step 1: Address
+  address: string;
+  unit: string;
+  city: string;
+  postalCode: string;
+  lat: string;
+  lng: string;
+  placeId: string;
+  
+  // Step 2: Job Details
+  serviceType: string;
+  price: string;
+  scope: string;
+  timeline: string;
+  measurements: string;
+  
+  // Step 3: Customer Info
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  
+  // Step 4: AI Options & Extras
+  addOns: string[];
+  specialRequirements: string;
+  urgency: string;
+}
+
+// Memoized Step 1 Component
+const Step1Address = memo(({ 
+  formData, 
+  handleAddressChange, 
+  setFormData 
+}: { 
+  formData: FormData;
+  handleAddressChange: (address: string, details?: any) => void;
+  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+}) => {
+  const handleInputChange = useCallback((field: keyof FormData) => 
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setFormData(prev => ({ ...prev, [field]: e.target.value }));
+    }, [setFormData]);
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-semibold text-gray-800">📍 Property Address</h2>
+      <p className="text-gray-600 mb-6">Enter the property address where the work will be performed.</p>
+      
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium mb-1 text-gray-700">
+            Full Address *
+          </label>
+          <AddressAutocomplete 
+            value={formData.address}
+            onChange={handleAddressChange}
+            required
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Start typing to search Canadian addresses
+          </p>
+        </div>
+        
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Unit/Suite
+            </label>
+            <input
+              type="text"
+              value={formData.unit}
+              onChange={handleInputChange('unit')}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Unit 101"
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              City *
+            </label>
+            <input
+              type="text"
+              value={formData.city}
+              onChange={handleInputChange('city')}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Toronto"
+              required
+            />
+          </div>
+          
+          <div className="col-span-2">
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Postal Code *
+            </label>
+            <input
+              type="text"
+              value={formData.postalCode}
+              onChange={handleInputChange('postalCode')}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="M5H 2N2"
+              required
+            />
+          </div>
+        </div>
+
+        {formData.placeId && (
+          <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-700 border border-blue-200">
+            <p className="font-medium">✓ Location Verified</p>
+            <p className="text-xs mt-1">Place ID: {formData.placeId}</p>
+            {formData.lat && formData.lng && (
+              <p className="text-xs">Coordinates: {formData.lat}, {formData.lng}</p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
+Step1Address.displayName = 'Step1Address';
+
+// Memoized Step 2 Component
+const Step2JobDetails = memo(({ 
+  formData, 
+  setFormData 
+}: { 
+  formData: FormData;
+  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+}) => {
+  const serviceTypes = [
+    { id: 'renovation', name: 'Renovation', icon: '🏠' },
+    { id: 'repair', name: 'Repair', icon: '🔧' },
+    { id: 'maintenance', name: 'Maintenance', icon: '🛠️' },
+    { id: 'installation', name: 'Installation', icon: '📦' },
+    { id: 'cleaning', name: 'Cleaning', icon: '✨' },
+    { id: 'inspection', name: 'Inspection', icon: '🔍' }
+  ];
+
+  const popularServices = [
+    { name: 'Bathroom Renovation', basePrice: '1500', description: 'Complete bathroom remodel' },
+    { name: 'Kitchen Cabinets', basePrice: '2500', description: 'Cabinet installation/repair' },
+    { name: 'Flooring', basePrice: '1200', description: 'Hardwood or laminate flooring' },
+    { name: 'Painting', basePrice: '800', description: 'Interior/exterior painting' },
+    { name: 'Plumbing', basePrice: '500', description: 'Fixture installation/repair' },
+    { name: 'Electrical', basePrice: '600', description: 'Wiring/outlet installation' }
+  ];
+
+  const handleServiceSelect = useCallback((service: typeof popularServices[0]) => {
+    setFormData(prev => ({
+      ...prev,
+      serviceType: service.name.toLowerCase(),
+      price: service.basePrice,
+      scope: `${service.description}. Includes materials and labor.`,
+      timeline: '2-3 weeks'
+    }));
+  }, [setFormData]);
+
+  const handleInputChange = useCallback((field: keyof FormData) => 
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setFormData(prev => ({ ...prev, [field]: e.target.value }));
+    }, [setFormData]);
+
+  const handleServiceTypeClick = useCallback((serviceId: string) => {
+    setFormData(prev => ({ ...prev, serviceType: serviceId }));
+  }, [setFormData]);
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-semibold text-gray-800">🛠️ Job Details</h2>
+      <p className="text-gray-600 mb-6">Describe the work to be performed and provide pricing details.</p>
+      
+      <div className="space-y-6">
+        <div>
+          <label className="block text-sm font-medium mb-3 text-gray-700">
+            Service Type *
+          </label>
+          <div className="grid grid-cols-3 gap-3">
+            {serviceTypes.map((service) => (
+              <button
+                key={service.id}
+                type="button"
+                onClick={() => handleServiceTypeClick(service.id)}
+                className={`p-3 border rounded-lg flex flex-col items-center justify-center transition-all ${
+                  formData.serviceType === service.id
+                    ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
+                    : 'border-gray-300 hover:border-blue-300 hover:bg-gray-50'
+                }`}
+              >
+                <span className="text-xl mb-1">{service.icon}</span>
+                <span className="text-sm font-medium">{service.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-3 text-gray-700">
+            Quick Templates (Optional)
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            {popularServices.map((service) => (
+              <button
+                key={service.name}
+                type="button"
+                onClick={() => handleServiceSelect(service)}
+                className="p-3 border border-gray-300 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all text-left"
+              >
+                <div className="font-medium text-gray-800">{service.name}</div>
+                <div className="text-sm text-gray-600 mt-1">{service.description}</div>
+                <div className="text-sm font-semibold text-blue-600 mt-2">
+                  From ${service.basePrice}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Estimated Price ($) *
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">$</span>
+              <input
+                type="number"
+                value={formData.price}
+                onChange={handleInputChange('price')}
+                className="w-full p-2 pl-8 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                required
+                min="0"
+                step="0.01"
+                placeholder="1500.00"
+              />
+            </div>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Measurements / Dimensions
+            </label>
+            <textarea
+              value={formData.measurements}
+              onChange={handleInputChange('measurements')}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              rows={2}
+              placeholder="e.g., Room size: 12x15 ft, Ceiling height: 9 ft"
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Detailed Scope of Work
+            </label>
+            <textarea
+              value={formData.scope}
+              onChange={handleInputChange('scope')}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              rows={3}
+              placeholder="Describe the work in detail, including materials, finishes, and specific tasks..."
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Timeline / Schedule
+            </label>
+            <input
+              type="text"
+              value={formData.timeline}
+              onChange={handleInputChange('timeline')}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="e.g., 2-3 weeks, Start within 7 days, Immediate"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+Step2JobDetails.displayName = 'Step2JobDetails';
+
+// Memoized Step 3 Component
+const Step3CustomerInfo = memo(({ 
+  formData, 
+  setFormData 
+}: { 
+  formData: FormData;
+  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+}) => {
+  const handleInputChange = useCallback((field: keyof FormData) => 
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setFormData(prev => ({ ...prev, [field]: e.target.value }));
+    }, [setFormData]);
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-semibold text-gray-800">👤 Customer Information</h2>
+      <p className="text-gray-600 mb-6">Enter the customer's contact details for the quote.</p>
+      
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium mb-1 text-gray-700">
+            Full Name *
+          </label>
+          <input
+            type="text"
+            value={formData.customerName}
+            onChange={handleInputChange('customerName')}
+            className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            placeholder="John Smith"
+            required
+          />
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Email Address *
+            </label>
+            <input
+              type="email"
+              value={formData.customerEmail}
+              onChange={handleInputChange('customerEmail')}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="john@example.com"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Phone Number *
+            </label>
+            <input
+              type="tel"
+              value={formData.customerPhone}
+              onChange={handleInputChange('customerPhone')}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="(416) 555-1234"
+              required
+            />
+          </div>
+        </div>
+        
+        <div className="bg-gray-50 p-4 rounded-lg">
+          <h3 className="font-medium text-gray-700 mb-2">Quote Delivery</h3>
+          <p className="text-sm text-gray-600">
+            The quote will be sent to the email above. A PDF version will be generated with property images and detailed scope.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+Step3CustomerInfo.displayName = 'Step3CustomerInfo';
+
+// Memoized Step 4 Component
+const Step4Review = memo(({ 
+  formData, 
+  setFormData 
+}: { 
+  formData: FormData;
+  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+}) => {
+  const addOnOptions = [
+    { id: 'site_prep', name: 'Site Preparation & Cleanup', price: 250 },
+    { id: 'material_delivery', name: 'Material Delivery', price: 150 },
+    { id: 'permits', name: 'Permit Acquisition', price: 350 },
+    { id: 'design_consult', name: 'Design Consultation', price: 200 },
+    { id: 'extended_warranty', name: 'Extended Warranty (2 years)', price: 300 },
+    { id: 'rush_fee', name: 'Rush Service Fee', price: 500 }
+  ];
+
+  const toggleAddOn = useCallback((addOnId: string) => {
+    setFormData(prev => {
+      const newAddOns = prev.addOns.includes(addOnId)
+        ? prev.addOns.filter(id => id !== addOnId)
+        : [...prev.addOns, addOnId];
+      return { ...prev, addOns: newAddOns };
+    });
+  }, [setFormData]);
+
+  const calculateAddOnsTotal = useCallback(() => {
+    return addOnOptions
+      .filter(addOn => formData.addOns.includes(addOn.id))
+      .reduce((sum, addOn) => sum + addOn.price, 0);
+  }, [formData.addOns]);
+
+  const handleUrgencyClick = useCallback((urgency: string) => {
+    setFormData(prev => ({ ...prev, urgency }));
+  }, [setFormData]);
+
+  const handleSpecialRequirementsChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setFormData(prev => ({ ...prev, specialRequirements: e.target.value }));
+  }, [setFormData]);
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-semibold text-gray-800">✨ AI Options & Review</h2>
+      <p className="text-gray-600 mb-6">Configure AI enhancements and review your quote details.</p>
+      
+      <div className="space-y-8">
+        <div className="border border-gray-200 rounded-lg p-5 bg-white">
+          <h3 className="font-semibold text-gray-800 mb-3 flex items-center">
+            <span className="mr-2">🤖</span> AI Content Enhancement
+          </h3>
+          <div className="space-y-3">
+            <label className="flex items-center space-x-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={true}
+                className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
+                readOnly
+                disabled
+              />
+              <div>
+                <span className="text-gray-700 font-medium">Enable AI Content Generation</span>
+                <p className="text-sm text-gray-500">
+                  AI will generate professional scope description, assumptions, exclusions, and next steps
+                </p>
+              </div>
+            </label>
+            
+            <label className="flex items-center space-x-3 cursor-pointer">
+              <input
+                type="checkbox"
+                defaultChecked
+                className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
+              />
+              <div>
+                <span className="text-gray-700 font-medium">Smart Upsell Suggestions</span>
+                <p className="text-sm text-gray-500">
+                  AI will suggest relevant add-ons based on the job type
+                </p>
+              </div>
+            </label>
+            
+            <label className="flex items-center space-x-3 cursor-pointer">
+              <input
+                type="checkbox"
+                defaultChecked
+                className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
+              />
+              <div>
+                <span className="text-gray-700 font-medium">Professional Language Optimization</span>
+                <p className="text-sm text-gray-500">
+                  Enhance readability and professionalism of all quote content
+                </p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div className="border border-gray-200 rounded-lg p-5 bg-white">
+          <h3 className="font-semibold text-gray-800 mb-4">➕ Recommended Add-ons</h3>
+          <div className="space-y-3">
+            {addOnOptions.map((addOn) => (
+              <label
+                key={addOn.id}
+                className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-all ${
+                  formData.addOns.includes(addOn.id)
+                    ? 'border-blue-500 bg-blue-50'
+                    : 'border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <input
+                    type="checkbox"
+                    checked={formData.addOns.includes(addOn.id)}
+                    onChange={() => toggleAddOn(addOn.id)}
+                    className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
+                  />
+                  <span className="text-gray-700">{addOn.name}</span>
+                </div>
+                <span className="font-semibold text-blue-600">+${addOn.price}</span>
+              </label>
+            ))}
+          </div>
+          {formData.addOns.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="flex justify-between text-gray-700">
+                <span>Add-ons Total:</span>
+                <span className="font-semibold">+${calculateAddOnsTotal()}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2 text-gray-700">
+              Urgency Level
+            </label>
+            <div className="flex space-x-3">
+              {[
+                { id: 'low', label: 'Low', desc: 'Flexible timeline' },
+                { id: 'normal', label: 'Normal', desc: 'Standard scheduling' },
+                { id: 'high', label: 'High', desc: 'Priority scheduling' },
+                { id: 'urgent', label: 'Urgent', desc: 'Immediate attention' }
+              ].map((level) => (
+                <button
+                  key={level.id}
+                  type="button"
+                  onClick={() => handleUrgencyClick(level.id)}
+                  className={`px-4 py-2 border rounded-lg text-sm font-medium transition-all ${
+                    formData.urgency === level.id
+                      ? 'border-red-500 bg-red-50 text-red-700 ring-2 ring-red-200'
+                      : 'border-gray-300 hover:border-gray-400'
+                  }`}
+                >
+                  {level.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">
+              Special Requirements or Notes
+            </label>
+            <textarea
+              value={formData.specialRequirements}
+              onChange={handleSpecialRequirementsChange}
+              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              rows={3}
+              placeholder="Any special instructions, site access requirements, or additional notes..."
+            />
+          </div>
+        </div>
+
+        <div className="border border-gray-200 rounded-lg p-5 bg-blue-50">
+          <h3 className="font-semibold text-gray-800 mb-4">📋 Quote Summary</h3>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-gray-600">Service:</span>
+              <span className="font-medium capitalize">{formData.serviceType || 'Not specified'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600">Location:</span>
+              <span className="font-medium">{formData.address}, {formData.city}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600">Customer:</span>
+              <span className="font-medium">{formData.customerName}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600">Base Price:</span>
+              <span className="font-medium">${formData.price || '0.00'}</span>
+            </div>
+            {formData.addOns.length > 0 && (
+              <div className="flex justify-between">
+                <span className="text-gray-600">Add-ons:</span>
+                <span className="font-medium text-green-600">+${calculateAddOnsTotal()}</span>
+              </div>
+            )}
+            <div className="pt-2 border-t border-gray-300">
+              <div className="flex justify-between font-semibold text-lg">
+                <span>Estimated Total:</span>
+                <span className="text-blue-600">
+                  ${(parseFloat(formData.price || '0') + calculateAddOnsTotal()).toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+Step4Review.displayName = 'Step4Review';
+
+// Main Form Component
 export default function QuoteForm() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  
-  // Pre-filled with Canadian values
-const [formData, setFormData] = useState({
+  const [currentStep, setCurrentStep] = useState(1);
+  const totalSteps = 4;
+
+  const [formData, setFormData] = useState<FormData>({
     address: '',
     unit: '',
     city: '',
     postalCode: '',
+    lat: '',
+    lng: '',
+    placeId: '',
+    serviceType: '',
     price: '',
     scope: '',
     timeline: '',
+    measurements: '',
     customerName: '',
     customerEmail: '',
     customerPhone: '',
-    lat: '',
-    lng: '',
-    placeId: ''
+    addOns: [],
+    specialRequirements: '',
+    urgency: 'normal'
   });
 
-  // Pre-fill form with Canadian data on component load
+  // Initialize with Canadian sample data
   useEffect(() => {
-    // Sample Canadian address data
-    const sampleCanadianData = {
-      address: '100 Queen St W', // Toronto City Hall address
+    const sampleData: Partial<FormData> = {
+      address: '100 Queen St W',
       unit: 'Suite 200',
       city: 'Toronto',
       postalCode: 'M5H 2N2',
@@ -39,17 +622,17 @@ const [formData, setFormData] = useState({
       customerName: 'Alex Johnson',
       customerEmail: 'alex.johnson@example.com',
       customerPhone: '(416) 555-1234',
-      lat: '',
-      lng: '',
-      placeId: ''
+      serviceType: 'renovation',
+      measurements: 'Bathroom: 8x10 ft',
+      urgency: 'normal',
+      addOns: []
     };
     
-    setFormData(sampleCanadianData);
+    setFormData(prev => ({ ...prev, ...sampleData }));
   }, []);
 
-
-  // Handle address selection with details
-  const handleAddressChange = (address: string, details?: {
+  // Handle address selection
+  const handleAddressChange = useCallback((address: string, details?: {
     street?: string;
     city?: string;
     postalCode?: string;
@@ -68,9 +651,21 @@ const [formData, setFormData] = useState({
       lng: details?.lng?.toString() || '',
       placeId: details?.placeId || ''
     }));
-  };
+  }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleNext = useCallback(() => {
+    if (currentStep < totalSteps) {
+      setCurrentStep(currentStep + 1);
+    }
+  }, [currentStep]);
+
+  const handleBack = useCallback(() => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  }, [currentStep]);
+
+const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
@@ -100,192 +695,116 @@ const [formData, setFormData] = useState({
     }
   };
 
-
-  // Extract city from address if needed
-  useEffect(() => {
-    // This will extract city from the full address if not already set
-    if (formData.address && !formData.city) {
-      // Simple Canadian cities extraction from address
-      const canadianCities = ['Toronto', 'Vancouver', 'Montreal', 'Calgary', 'Edmonton', 'Ottawa', 'Winnipeg', 'Quebec City', 'Halifax', 'Victoria'];
-      const foundCity = canadianCities.find(city => 
-        formData.address.toLowerCase().includes(city.toLowerCase())
-      );
-      if (foundCity) {
-        setFormData(prev => ({ ...prev, city: foundCity }));
-      }
+  // Handle Enter key press to prevent form submission
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && e.currentTarget.tagName !== 'TEXTAREA') {
+      e.preventDefault();
     }
-  }, [formData.address, formData.city]);
+  }, []);
 
-  // You'll also need to update your AddressAutocomplete component to handle the Canadian restriction better
-  // Make sure your AddressAutocomplete component has this configuration:
-  // autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
-  //   types: ['address'],
-  //   componentRestrictions: { country: ['ca'] } // Restrict to Canada
-  // });
+  // Render current step
+  const renderStep = useCallback(() => {
+    const stepProps = {
+      formData,
+      handleAddressChange,
+      setFormData
+    };
+
+    switch (currentStep) {
+      case 1:
+        return <Step1Address key="step1" {...stepProps} />;
+      case 2:
+        return <Step2JobDetails key="step2" formData={formData} setFormData={setFormData} />;
+      case 3:
+        return <Step3CustomerInfo key="step3" formData={formData} setFormData={setFormData} />;
+      case 4:
+        return <Step4Review key="step4" formData={formData} setFormData={setFormData} />;
+      default:
+        return <Step1Address key="step1" {...stepProps} />;
+    }
+  }, [currentStep, formData, handleAddressChange]);
 
   return (
-    <div className="max-w-2xl mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-6">Create New Quote</h1>
-      
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Address Section */}
-
-         {/* Debug info (remove in production) */}
-        {formData.placeId && (
-          <div className="bg-yellow-50 p-3 rounded text-sm">
-            <p>Place ID: {formData.placeId}</p>
-            {formData.lat && <p>Lat: {formData.lat}</p>}
-            {formData.lng && <p>Lng: {formData.lng}</p>}
-          </div>
-        )}
-
-         <div className="bg-white p-6 rounded-lg shadow-sm border">
-          <h2 className="text-lg font-semibold mb-4">📍 Address Details</h2>
-          
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Full Address *</label>
-              <AddressAutocomplete 
-                value={formData.address}
-                onChange={handleAddressChange}
-                required
-              />
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Unit/Suite</label>
-                <input
-                  type="text"
-                  value={formData.unit}
-                  onChange={(e) => setFormData({...formData, unit: e.target.value})}
-                  className="w-full p-2 border rounded"
-                  placeholder="Unit 101"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium mb-1">City</label>
-                <input
-                  type="text"
-                  value={formData.city}
-                  onChange={(e) => setFormData({...formData, city: e.target.value})}
-                  className="w-full p-2 border rounded"
-                  placeholder="Toronto"
-                />
-              </div>
-              
-              <div className="col-span-2">
-                <label className="block text-sm font-medium mb-1">Postal Code</label>
-                <input
-                  type="text"
-                  value={formData.postalCode}
-                  onChange={(e) => setFormData({...formData, postalCode: e.target.value})}
-                  className="w-full p-2 border rounded"
-                  placeholder="M5H 2N2"
-                />
-              </div>
-            </div>
-          </div>
+    <div className="max-w-4xl mx-auto p-4 md:p-6">
+      {/* Progress Bar */}
+      <div className="mb-8">
+        <div className="flex justify-between items-center mb-4">
+          <h1 className="text-2xl font-bold text-gray-800">Create New Quote</h1>
+          <span className="text-sm font-medium text-gray-600">
+            Step {currentStep} of {totalSteps}
+          </span>
         </div>
-
-
-        {/* Quote Details */}
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
-          <h2 className="text-lg font-semibold mb-4">💰 Quote Details</h2>
-          
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Price ($) *</label>
-              <input
-                type="number"
-                value={formData.price}
-                onChange={(e) => setFormData({...formData, price: e.target.value})}
-                className="w-full p-2 border rounded"
-                required
-                min="0"
-                step="0.01"
-                placeholder="1500.00"
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium mb-1">Scope of Work</label>
-              <textarea
-                value={formData.scope}
-                onChange={(e) => setFormData({...formData, scope: e.target.value})}
-                className="w-full p-2 border rounded"
-                rows={3}
-                placeholder="Describe the work to be done..."
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium mb-1">Timeline</label>
-              <input
-                type="text"
-                value={formData.timeline}
-                onChange={(e) => setFormData({...formData, timeline: e.target.value})}
-                className="w-full p-2 border rounded"
-                placeholder="e.g., 2-3 weeks, Immediate start"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Customer Info */}
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
-          <h2 className="text-lg font-semibold mb-4">👤 Customer Information</h2>
-          
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Customer Name</label>
-              <input
-                type="text"
-                value={formData.customerName}
-                onChange={(e) => setFormData({...formData, customerName: e.target.value})}
-                className="w-full p-2 border rounded"
-                placeholder="John Smith"
-              />
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Email</label>
-                <input
-                  type="email"
-                  value={formData.customerEmail}
-                  onChange={(e) => setFormData({...formData, customerEmail: e.target.value})}
-                  className="w-full p-2 border rounded"
-                  placeholder="john@example.com"
-                />
+        
+        <div className="flex items-center">
+          {[1, 2, 3, 4].map((step) => (
+            <div key={step} className="flex items-center flex-1">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+                  step < currentStep
+                    ? 'bg-green-500 text-white'
+                    : step === currentStep
+                    ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                    : 'bg-gray-200 text-gray-500'
+                }`}
+              >
+                {step < currentStep ? '✓' : step}
               </div>
-              
-              <div>
-                <label className="block text-sm font-medium mb-1">Phone</label>
-                <input
-                  type="tel"
-                  value={formData.customerPhone}
-                  onChange={(e) => setFormData({...formData, customerPhone: e.target.value})}
-                  className="w-full p-2 border rounded"
-                  placeholder="(555) 123-4567"
+              {step < totalSteps && (
+                <div
+                  className={`flex-1 h-1 mx-2 ${
+                    step < currentStep ? 'bg-green-500' : 'bg-gray-300'
+                  }`}
                 />
-              </div>
+              )}
             </div>
-          </div>
+          ))}
         </div>
+        
+        <div className="flex justify-between mt-2 text-xs text-gray-500">
+          <span>Address</span>
+          <span>Job Details</span>
+          <span>Customer</span>
+          <span>Review</span>
+        </div>
+      </div>
 
-        {/* Submit Button */}
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Creating Quote...' : 'Create Quote'}
-          </button>
-        </div>
-      </form>
+      {/* Form Content */}
+{/* Form Content */}
+<form onSubmit={handleSubmit} className="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200">
+  {renderStep()}
+</form>
+
+{/* Navigation Buttons - MOVED OUTSIDE THE FORM */}
+<div className="flex justify-between mt-8 pt-6 border-t border-gray-200 bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200 -mt-6">
+  <button
+    type="button"
+    onClick={handleBack}
+    disabled={currentStep === 1 || loading}
+    className="px-6 py-3 border border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+  >
+    ← Back
+  </button>
+  
+  {currentStep < totalSteps ? (
+    <button
+      type="button"
+      onClick={handleNext}
+      className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+    >
+      Continue →
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={handleSubmit}
+      disabled={loading}
+      className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
+    >
+      {loading ? 'Creating Quote...' : 'Generate Quote & PDF'}
+    </button>
+  )}
+</div>
+
     </div>
   );
 }
