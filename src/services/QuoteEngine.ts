@@ -17,7 +17,7 @@ export class QuoteEngine {
     return `QT-${year}${month}-${(count + 1).toString().padStart(4, '0')}`;
   }
 
-  async calculateTotals(basePrice: number, addOns: any[] = [], taxRate: number = 0.13) {
+ async calculateTotals(basePrice: number, addOns: any[] = [], taxRate: number = 0.13) {
     const addOnsTotal = addOns.reduce((sum, addOn) => sum + (addOn.price || 0), 0);
     const subtotal = basePrice + addOnsTotal;
     const tax = subtotal * taxRate;
@@ -40,6 +40,10 @@ export class QuoteEngine {
     scope?: string;
     timeline?: string;
     addOns?: any[];
+    measurements?: string;
+    serviceType?: string;
+    specialRequirements?: string;
+    urgency?: string;
     customerName?: string;
     customerEmail?: string;
     customerPhone?: string;
@@ -72,6 +76,11 @@ export class QuoteEngine {
         scope: data.scope,
         timeline: data.timeline,
         addOns: data.addOns || [],
+
+        serviceType: data.serviceType,
+        measurements: data.measurements,
+        specialRequirements: data.specialRequirements,
+        urgency: data.urgency || 'normal',
         
         // Totals
         subtotal: totals.subtotal,

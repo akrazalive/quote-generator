@@ -66,6 +66,12 @@ model Quote {
   scope         String?
   timeline      String?
   addOns        Json?
+
+  // NEW FIELDS from your form
+  serviceType        String?
+  measurements       String?
+  specialRequirements String?
+  urgency            String?   @default("normal")
   
   // Generated Content
   executiveSummary String?

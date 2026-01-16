@@ -45,7 +45,11 @@ export async function POST(request: NextRequest) {
       price: parseFloat(body.price),
       scope: body.scope,
       timeline: body.timeline,
-      addOns: [],
+      measurements: body.measurements,
+      serviceType: body.serviceType,
+      specialRequirements: body.specialRequirements,
+      urgency: body.urgency || 'normal',
+      addOns: body.addOns || [],
       customerName: body.customerName,
       customerEmail: body.customerEmail,
       customerPhone: body.customerPhone
