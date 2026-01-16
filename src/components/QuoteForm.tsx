@@ -28,7 +28,7 @@ interface FormData {
   customerPhone: string;
   
   // Step 4: AI Options & Extras
-  addOns: string[];
+  addOns: Array<{ id: string; name: string; price: number }>;
   specialRequirements: string;
   urgency: string;
 }
