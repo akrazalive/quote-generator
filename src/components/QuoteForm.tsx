@@ -382,20 +382,29 @@ const Step4Review = memo(({
     { id: 'rush_fee', name: 'Rush Service Fee', price: 500 }
   ];
 
-  const toggleAddOn = useCallback((addOnId: string) => {
-    setFormData(prev => {
-      const newAddOns = prev.addOns.includes(addOnId)
-        ? prev.addOns.filter(id => id !== addOnId)
-        : [...prev.addOns, addOnId];
-      return { ...prev, addOns: newAddOns };
-    });
-  }, [setFormData]);
+const toggleAddOn = useCallback((addOn: { id: string, name: string, price: number }) => {
+  setFormData(prev => {
+    const alreadySelected = prev.addOns.some(item => item.id === addOn.id);
+    
+    if (alreadySelected) {
+      return { 
+        ...prev, 
+        addOns: prev.addOns.filter(item => item.id !== addOn.id) 
+      };
+    } else {
+      return { 
+        ...prev, 
+        addOns: [...prev.addOns, addOn] 
+      };
+    }
+  });
+}, [setFormData]);
 
-  const calculateAddOnsTotal = useCallback(() => {
-    return addOnOptions
-      .filter(addOn => formData.addOns.includes(addOn.id))
-      .reduce((sum, addOn) => sum + addOn.price, 0);
-  }, [formData.addOns]);
+
+const calculateAddOnsTotal = useCallback(() => {
+  return formData.addOns
+    .reduce((sum, addOn) => sum + addOn.price, 0);
+}, [formData.addOns]);
 
   const handleUrgencyClick = useCallback((urgency: string) => {
     setFormData(prev => ({ ...prev, urgency }));
@@ -469,7 +478,7 @@ const Step4Review = memo(({
               <label
                 key={addOn.id}
                 className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-all ${
-                  formData.addOns.includes(addOn.id)
+                  formData.addOns.some(item => item.id === addOn.id)
                     ? 'border-blue-500 bg-blue-50'
                     : 'border-gray-300 hover:bg-gray-50'
                 }`}
@@ -477,8 +486,8 @@ const Step4Review = memo(({
                 <div className="flex items-center space-x-3">
                   <input
                     type="checkbox"
-                    checked={formData.addOns.includes(addOn.id)}
-                    onChange={() => toggleAddOn(addOn.id)}
+                    checked={formData.addOns.some(item => item.id === addOn.id)}
+                    onChange={() => toggleAddOn(addOn)}
                     className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
                   />
                   <span className="text-gray-700">{addOn.name}</span>

@@ -8,9 +8,6 @@ interface QuoteDetailPageProps {
   }>;
 }
 
-// In your quote detail page, add this function
-
-
 export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) {
   const { id } = await params;
 
@@ -35,8 +32,6 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
   // Format dates
   const createdAt = new Date(quote.createdAt).toLocaleDateString();
   const expiresAt = quote.expiresAt ? new Date(quote.expiresAt).toLocaleDateString() : 'N/A';
-
-
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
@@ -106,6 +101,71 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
           </div>
         </div>
 
+        {/* NEW: Job Details Section */}
+        {(quote.serviceType || quote.measurements) && (
+          <div className="mb-8 bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+            <h2 className="font-semibold text-lg text-gray-800 mb-3">Job Details</h2>
+            <div className="space-y-3">
+              {quote.serviceType && (
+                <div>
+                  <h3 className="font-medium text-gray-700 mb-1">Service Type</h3>
+                  <p className="text-gray-600 capitalize">{quote.serviceType}</p>
+                </div>
+              )}
+              
+              {quote.measurements && (
+                <div>
+                  <h3 className="font-medium text-gray-700 mb-1">Measurements</h3>
+                  <p className="text-gray-600 whitespace-pre-line">{quote.measurements}</p>
+                </div>
+              )}
+              
+              {/* Urgency Level */}
+              {quote.urgency && quote.urgency !== 'normal' && (
+                <div>
+                  <h3 className="font-medium text-gray-700 mb-1">Urgency</h3>
+                  <div className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium 
+                    ${quote.urgency === 'urgent' ? 'bg-red-100 text-red-800' : 
+                      quote.urgency === 'high' ? 'bg-orange-100 text-orange-800' : 
+                      quote.urgency === 'low' ? 'bg-green-100 text-green-800' : 
+                      'bg-blue-100 text-blue-800'}">
+                    {quote.urgency === 'urgent' ? '⚡ Urgent' :
+                     quote.urgency === 'high' ? '🚀 High Priority' :
+                     quote.urgency === 'low' ? '🐢 Low Priority' :
+                     '🕐 Normal Priority'}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* NEW: Add-ons Section */}
+        {quote.addOns && Array.isArray(quote.addOns) && quote.addOns.length > 0 && (
+          <div className="mb-8 bg-green-50 p-4 rounded-lg border border-green-100">
+            <h2 className="font-semibold text-lg text-gray-800 mb-3">Selected Add-ons</h2>
+            <div className="space-y-2">
+              {/* You'll need to adjust this based on your addOns structure */}
+              {quote.addOns.map((addOn: any, index: number) => (
+                <div key={index} className="flex justify-between items-center py-2 border-b border-green-200 last:border-0">
+                  <span className="text-gray-700">{addOn.name || addOn.id || `Add-on ${index + 1}`}</span>
+                  {addOn.price && (
+                    <span className="font-medium text-green-600">+${addOn.price.toFixed(2)}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* NEW: Special Requirements */}
+        {quote.specialRequirements && (
+          <div className="mb-8 bg-purple-50 p-4 rounded-lg border border-purple-100">
+            <h2 className="font-semibold text-lg text-gray-800 mb-3">Special Requirements</h2>
+            <p className="text-gray-600 whitespace-pre-line">{quote.specialRequirements}</p>
+          </div>
+        )}
+
         {/* Building Image Preview */}
         {quote.buildingImageUrl && (
           <div className="mb-8">
@@ -171,6 +231,28 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
               <p className="text-gray-600 whitespace-pre-line">{quote.exclusions}</p>
             </div>
           )}
+
+          {/* NEW: Schedule, Warranty, Next Steps */}
+          {quote.schedule && (
+            <div className="mb-4 bg-blue-50 p-3 rounded">
+              <h3 className="font-medium text-blue-700 mb-1">Schedule</h3>
+              <p className="text-blue-600">{quote.schedule}</p>
+            </div>
+          )}
+
+          {quote.warranty && (
+            <div className="mb-4 bg-green-50 p-3 rounded">
+              <h3 className="font-medium text-green-700 mb-1">Warranty</h3>
+              <p className="text-green-600">{quote.warranty}</p>
+            </div>
+          )}
+
+          {quote.nextSteps && (
+            <div className="mb-4 bg-yellow-50 p-3 rounded">
+              <h3 className="font-medium text-yellow-700 mb-1">Next Steps</h3>
+              <p className="text-yellow-600">{quote.nextSteps}</p>
+            </div>
+          )}
         </div>
 
         {/* Price Summary */}
@@ -181,6 +263,17 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
               <span className="text-gray-600">Base Price</span>
               <span className="font-medium">${quote.price.toFixed(2)}</span>
             </div>
+            
+            {/* NEW: Add-ons Total if any */}
+            {quote.addOns && Array.isArray(quote.addOns) && quote.addOns.length > 0 && (
+              <div className="flex justify-between items-center">
+                <span className="text-gray-600">Add-ons</span>
+                <span className="font-medium text-green-600">
+                  +${quote.addOns.reduce((sum: number, addOn: any) => sum + (addOn.price || 0), 0).toFixed(2)}
+                </span>
+              </div>
+            )}
+            
             <div className="flex justify-between items-center">
               <span className="text-gray-600">Subtotal</span>
               <span className="font-medium">${quote.subtotal.toFixed(2)}</span>
@@ -237,6 +330,21 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
                 id: quote.id,
                 quoteNumber: quote.quoteNumber,
                 status: quote.status,
+                // NEW FIELDS
+                serviceType: quote.serviceType,
+                measurements: quote.measurements,
+                urgency: quote.urgency,
+                specialRequirements: quote.specialRequirements,
+                addOns: quote.addOns,
+                // AI Content
+                executiveSummary: quote.executiveSummary ? '✓' : '✗',
+                scopeOfWork: quote.scopeOfWork ? '✓' : '✗',
+                assumptions: quote.assumptions ? '✓' : '✗',
+                exclusions: quote.exclusions ? '✓' : '✗',
+                schedule: quote.schedule ? '✓' : '✗',
+                warranty: quote.warranty ? '✓' : '✗',
+                nextSteps: quote.nextSteps ? '✓' : '✗',
+                // Other info
                 zohoSync: {
                   contactId: quote.zohoContactId,
                   dealId: quote.zohoDealId,
