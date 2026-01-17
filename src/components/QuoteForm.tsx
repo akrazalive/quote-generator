@@ -734,7 +734,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   }, [currentStep, formData, handleAddressChange]);
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-6">
+    <div className="max-w-7xl mx-auto p-4 md:p-6">
       {/* Progress Bar */}
       <div className="mb-8">
         <div className="flex justify-between items-center mb-4">
