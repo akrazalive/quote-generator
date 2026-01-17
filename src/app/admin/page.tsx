@@ -14,14 +14,7 @@ import Link from 'next/link';
 
 import { useState, useEffect } from 'react';
 
-interface DashboardProps {
-  user?: {
-    id: string;
-    email: string;
-    name: string | null;
-    companyName: string | null;
-  };
-}
+
 
 interface RecentQuote {
   id: string;
@@ -39,7 +32,7 @@ interface RecentQuote {
 }
 
 
-export default function AdminDashboard({ user }: DashboardProps) {
+export default function AdminDashboard() {
    
    const [recentQuotes, setRecentQuotes] = useState<RecentQuote[]>([]);
   const [loading, setLoading] = useState(true);
