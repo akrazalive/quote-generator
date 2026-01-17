@@ -132,3 +132,18 @@ SMTP_PORT="587"
 SMTP_USER="your-email@gmail.com"
 SMTP_PASSWORD="your-app-password"
 SMTP_FROM="quotes@yourcompany.com"
+
+ZOHO stuff 
+Cleint ID 1000.9AWPQ9DORYQMBNW74A0ASO01R5PQSA
+Cleint Secret 1488747f3f18fb16cd48fe62df19e09e8a54cb2071
+
+https://accounts.zoho.com/oauth/v2/auth?
+  response_type=code&
+  client_id=1000.9AWPQ9DORYQMBNW74A0ASO01R5PQSA&
+  scope=ZohoCRM.modules.contacts.ALL,ZohoCRM.modules.deals.ALL,ZohoCRM.modules.quotes.ALL&
+  redirect_uri=127.0.0.1:3000/api/zoho/callback&
+  access_type=offline&
+  prompt=consent
+  
+  https://crm.zoho.com
+  https://accounts.zoho.com/oauth/v2/auth?response_type=code&client_id=1000.9AWPQ9DORYQMBNW74A0ASO01R5PQSA&scope=ZohoCRM.modules.contacts.ALL,ZohoCRM.modules.deals.ALL,ZohoCRM.modules.quotes.ALL&redirect_uri=https://ai-qms-zeta.vercel.app/api/zoho/callback&access_type=offline&prompt=consent

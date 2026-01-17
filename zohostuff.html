@@ -1,0 +1,74 @@
+Parts needed in your app for Zoho integration:
+Based on your current structure, you need to add:
+
+1. Database updates:
+Add fields to your Quote model for:
+
+zohoContactId (string)
+
+zohoDealId (string)
+
+zohoQuoteId (string)
+
+zohoSyncStatus (enum: pending, synced, failed)
+
+Add a ZohoConfig model for storing OAuth tokens
+
+2. API endpoints needed:
+/api/zoho/auth - Initiate OAuth flow
+
+/api/zoho/callback - Handle OAuth callback
+
+/api/zoho/sync/[quoteId] - Manual sync trigger
+
+/api/admin/integrations/zoho - Admin config page (already have integrations folder)
+
+3. Background job system:
+Install a job queue (Trigger.dev recommended)
+
+Create job: syncQuoteToZoho
+
+Trigger job after PDF generation
+
+4. Admin interface additions:
+In /app/admin/integrations/page.tsx:
+
+Zoho CRM connection status
+
+Connect/disconnect button
+
+Sync logs/history
+
+Re-sync failed quotes
+
+5. Services to add:
+ZohoService.ts - Main Zoho API client
+
+ZohoSyncJob.ts - Background job handler
+
+ZohoAuthService.ts - Token management
+
+6. Frontend updates:
+Quote detail page: Show Zoho sync status
+
+Admin panel: Integration configuration
+
+Notifications for sync success/failure
+
+7. Error handling:
+Retry logic for failed syncs
+
+Log sync attempts and errors
+
+Alert admins on repeated failures
+
+8. Data mapping:
+Define how your quote data maps to Zoho fields:
+
+Customer info → Zoho Contact fields
+
+Quote details → Zoho Quote/Deal fields
+
+PDF → Zoho file attachment
+
+Important: The spec recommends making this async/non-blocking - don't make users wait for Zoho sync. Generate PDF first, then queue background job for CRM sync.
