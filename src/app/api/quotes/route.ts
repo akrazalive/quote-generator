@@ -3,9 +3,37 @@ import { db } from '@/lib/db';
 import { QuoteEngine } from '@/services/QuoteEngine';
 import { ImageResolver } from '@/services/ImageResolver';
 import { GoogleMapsService } from '@/lib/googlemaps'; // Add this
+import jwt from 'jsonwebtoken';
+
+
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
+
+// Helper to get user ID from token
+function getUserIdFromRequest(request: NextRequest): string | null {
+  const token = request.cookies.get('auth_token')?.value;
+  if (!token) return null;
+  
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+    return decoded.userId;
+  } catch {
+    return null;
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
+    
+    // Get authenticated user
+    const userId = getUserIdFromRequest(request);
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
+
     const body = await request.json();
     
     // Validate required fields
@@ -37,7 +65,8 @@ export async function POST(request: NextRequest) {
 
     // Step 1: Create the quote WITH geolocation data
     const quote = await quoteEngine.generateQuote({
-      userId: "345",
+      //userId: "345",
+       userId: userId,
       addressRaw: body.address,
       addressUnit: body.unit,
       addressCity: body.city,
