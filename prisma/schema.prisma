@@ -19,6 +19,7 @@ model User {
   id            String    @id @default(cuid())
   email         String    @unique
   name          String?
+  password      String? 
   companyName   String?
   logo          String?
   createdAt     DateTime  @default(now())
