@@ -1,3 +1,4 @@
+'use client';
 import { 
   FileText, 
   DollarSign, 
@@ -7,7 +8,7 @@ import {
   CheckCircle,
   XCircle,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight, Loader2
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -22,8 +23,61 @@ interface DashboardProps {
   };
 }
 
-export default function AdminDashboard({ user }: DashboardProps) {
+interface RecentQuote {
+  id: string;
+  quoteNumber: string;
+  customerName: string | null;
+  customerEmail: string | null;
+  addressRaw: string;
+  total: number;
+  status: string;
+  createdAt: string;
+  user?: {
+    name: string | null;
+    companyName: string | null;
+  };
+}
 
+
+export default function AdminDashboard({ user }: DashboardProps) {
+   
+   const [recentQuotes, setRecentQuotes] = useState<RecentQuote[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchRecentQuotes();
+  }, []);
+
+  const fetchRecentQuotes = async () => {
+    try {
+      const response = await fetch('/api/admin/quotes/stats');
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        // Use the recentActivity from the stats API
+        setRecentQuotes(data.stats.recentActivity);
+      }
+    } catch (error) {
+      console.error('Failed to fetch recent quotes:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Format date to relative time
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffHours < 24) {
+      return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+    } else {
+      return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
+    }
+  };
 
 
   const stats = [
@@ -65,13 +119,7 @@ export default function AdminDashboard({ user }: DashboardProps) {
     },
   ];
 
-  const recentQuotes = [
-    { id: 'QT-001', client: 'John Smith', amount: '$2,850', status: 'Accepted', date: '2 hours ago' },
-    { id: 'QT-002', client: 'Acme Corp', amount: '$5,200', status: 'Pending', date: '4 hours ago' },
-    { id: 'QT-003', client: 'Sarah Johnson', amount: '$1,250', status: 'Draft', date: '1 day ago' },
-    { id: 'QT-004', client: 'Global Tech', amount: '$12,500', status: 'Accepted', date: '2 days ago' },
-    { id: 'QT-005', client: 'Mike Wilson', amount: '$3,450', status: 'Expired', date: '3 days ago' },
-  ];
+
 
   const quickActions = [
     { title: 'Create New Quote', description: 'Generate a new quote', href: '/quotes/new', icon: FileText },
@@ -86,7 +134,7 @@ export default function AdminDashboard({ user }: DashboardProps) {
       <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold">Welcome back, {user?.name || user?.companyName || 'Admin'}!</h2>
+            <h2 className="text-2xl font-bold">Welcome back !</h2>
             <p className="mt-2 text-blue-100">
               You have 3 new quotes and 2 pending actions today.
             </p>
@@ -137,7 +185,7 @@ export default function AdminDashboard({ user }: DashboardProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {/* Recent Quotes */}
+        {/* Recent Quotes Table */}
         <div className="lg:col-span-2">
           <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between mb-6">
@@ -149,64 +197,78 @@ export default function AdminDashboard({ user }: DashboardProps) {
                 View all
               </Link>
             </div>
-            <div className="overflow-hidden">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead>
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Quote ID
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Client
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Amount
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {recentQuotes.map((quote) => (
-                    <tr key={quote.id} className="hover:bg-gray-50">
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <Link href={`/quotes/${quote.id}`} className="text-sm font-medium text-blue-600 hover:text-blue-700">
-                          {quote.id}
-                        </Link>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-900">
-                        {quote.client}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-sm font-medium text-gray-900">
-                        {quote.amount}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          quote.status === 'Accepted' 
-                            ? 'bg-green-100 text-green-800' 
-                            : quote.status === 'Pending'
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : quote.status === 'Draft'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-red-100 text-red-800'
-                        }`}>
-                          {quote.status === 'Accepted' && <CheckCircle className="mr-1 h-3 w-3" />}
-                          {quote.status === 'Expired' && <XCircle className="mr-1 h-3 w-3" />}
-                          {quote.status}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-500">
-                        {quote.date}
-                      </td>
+            
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+              </div>
+            ) : recentQuotes.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No quotes found
+              </div>
+            ) : (
+              <div className="overflow-hidden">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead>
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Quote ID
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Client
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Amount
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Date
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {recentQuotes.map((quote) => (
+                      <tr key={quote.id} className="hover:bg-gray-50">
+                        <td className="whitespace-nowrap px-4 py-4">
+                          <Link 
+                            href={`/quotes/${quote.id}`} 
+                            className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                          >
+                            {quote.quoteNumber}
+                          </Link>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-900">
+                          {quote.customerName || 'N/A'}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-4 text-sm font-medium text-gray-900">
+                          ${quote.total.toFixed(2)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-4">
+                          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            quote.status === 'accepted' 
+                              ? 'bg-green-100 text-green-800' 
+                              : quote.status === 'sent'
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : quote.status === 'draft'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            {quote.status === 'accepted' && <CheckCircle className="mr-1 h-3 w-3" />}
+                            {quote.status === 'expired' && <XCircle className="mr-1 h-3 w-3" />}
+                            {quote.status.charAt(0).toUpperCase() + quote.status.slice(1)}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-500">
+                          {formatDate(quote.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
 

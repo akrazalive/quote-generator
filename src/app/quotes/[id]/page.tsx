@@ -1,6 +1,8 @@
 // app/quotes/[id]/page.tsx
 import { db } from '@/lib/db';
 import GeneratePDFButton from './GeneratePDFButton';
+import Footer from '@/components/Footer';
+import Header from '@/components/Header';
 
 interface QuoteDetailPageProps {
   params: Promise<{
@@ -34,8 +36,10 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
   const expiresAt = quote.expiresAt ? new Date(quote.expiresAt).toLocaleDateString() : 'N/A';
 
   return (
+    <div>
+    <Header/>
     <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8">
+      <div className="max-w-7xl mx-auto py-8 px-4">
         {/* Quote Header */}
         <div className="flex justify-between items-start mb-8">
           <div>
@@ -364,6 +368,8 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
           </div>
         )}
       </div>
+    </div>
+    <Footer/>
     </div>
   );
 }
