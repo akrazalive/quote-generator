@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import React from 'react'; // Add this line
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   FileText, 
@@ -14,7 +15,8 @@ import {
   Menu,
   X,
   BarChart,
-  InspectionPanel
+  InspectionPanel,
+  Loader2
 } from 'lucide-react';
 
 const navigation = [
@@ -28,13 +30,91 @@ const navigation = [
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
+interface User {
+  id: string;
+  email: string;
+  name: string | null;
+  companyName: string | null;
+}
+
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Fetch current user on component mount
+  useEffect(() => {
+    fetchCurrentUser();
+  }, []);
+
+  const fetchCurrentUser = async () => {
+    try {
+      const response = await fetch('/api/auth/me');
+      const data = await response.json();
+      
+      if (response.ok && data.user) {
+        setUser(data.user);
+      } else {
+        // If not authenticated, redirect to login
+        router.push('/auth/login');
+      }
+    } catch (error) {
+      console.error('Failed to fetch user:', error);
+      router.push('/auth/login');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+      });
+      router.push('/auth/login');
+      router.refresh();
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
+
+  const getUserInitials = () => {
+    if (!user?.name) return 'U';
+    return user.name
+      .split(' ')
+      .map(part => part[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const getUserDisplayName = () => {
+    if (user?.name) return user.name;
+    if (user?.companyName) return user.companyName;
+    return user?.email?.split('@')[0] || 'User';
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  const childrenWithUser = React.Children.map(children, child => {
+    if (React.isValidElement(child)) {
+      return React.cloneElement(child, { user } as any);
+    }
+    return child;
+  });
+
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -79,7 +159,10 @@ export default function AdminLayout({
               })}
             </nav>
             <div className="border-t border-gray-200 p-4">
-              <button className="flex w-full items-center rounded-lg px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100">
+              <button 
+                onClick={handleLogout}
+                className="flex w-full items-center rounded-lg px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100"
+              >
                 <LogOut className="mr-3 h-5 w-5" />
                 Sign Out
               </button>
@@ -120,7 +203,10 @@ export default function AdminLayout({
             })}
           </nav>
           <div className="border-t border-gray-200 p-4">
-            <button className="flex w-full items-center rounded-lg px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100">
+            <button 
+              onClick={handleLogout}
+              className="flex w-full items-center rounded-lg px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100"
+            >
               <LogOut className="mr-3 h-5 w-5" />
               Sign Out
             </button>
@@ -147,10 +233,14 @@ export default function AdminLayout({
             <div className="flex items-center space-x-4">
               <div className="hidden sm:block">
                 <div className="text-sm text-gray-700">Welcome back,</div>
-                <div className="text-sm font-medium text-gray-900">Admin User</div>
+                <div className="text-sm font-medium text-gray-900">
+                  {getUserDisplayName()}
+                </div>
               </div>
               <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
-                <span className="text-sm font-medium text-blue-600">AU</span>
+                <span className="text-sm font-medium text-blue-600">
+                  {getUserInitials()}
+                </span>
               </div>
             </div>
           </div>
@@ -158,7 +248,7 @@ export default function AdminLayout({
 
         <main className="py-6">
           <div className="px-4 sm:px-6 lg:px-8">
-            {children}
+           {childrenWithUser}
           </div>
         </main>
       </div>

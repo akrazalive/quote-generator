@@ -1,5 +1,7 @@
 import { ArrowRight, CheckCircle, Building2, FileText, Sparkles, Shield, Zap, Image as ImageIcon, Download, Users, BarChart } from 'lucide-react';
 import Link from 'next/link';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
 
 export default function LandingPage() {
   const features = [
@@ -64,6 +66,7 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-col min-h-screen">
+       <Header /> {/* Add Header here */}
       {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 lg:px-8">
@@ -228,7 +231,7 @@ export default function LandingPage() {
         </div>
       </section>
 
- 
+    <Footer /> {/* Add Footer here */}
     </div>
   );
 }

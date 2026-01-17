@@ -11,7 +11,21 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-export default function AdminDashboard() {
+import { useState, useEffect } from 'react';
+
+interface DashboardProps {
+  user?: {
+    id: string;
+    email: string;
+    name: string | null;
+    companyName: string | null;
+  };
+}
+
+export default function AdminDashboard({ user }: DashboardProps) {
+
+
+
   const stats = [
     {
       name: 'Total Quotes',
@@ -72,7 +86,7 @@ export default function AdminDashboard() {
       <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold">Welcome back, Admin!</h2>
+            <h2 className="text-2xl font-bold">Welcome back, {user?.name || user?.companyName || 'Admin'}!</h2>
             <p className="mt-2 text-blue-100">
               You have 3 new quotes and 2 pending actions today.
             </p>

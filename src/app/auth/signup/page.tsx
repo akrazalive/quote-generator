@@ -1,7 +1,51 @@
+'use client';
 import Link from 'next/link';
 import { ArrowLeft, Building2, FileText, Mail, Lock, User } from 'lucide-react';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function SignupPage() {
+
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [formData, setFormData] = useState({
+    company: '',
+    name: '',
+    email: '',
+    password: ''
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Registration failed');
+      }
+
+      // Success - redirect to admin dashboard
+      router.push('/admin');
+      router.refresh();
+
+    } catch (error: any) {
+      setError(error.message || 'Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
       <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
@@ -21,7 +65,7 @@ export default function SignupPage() {
 
           {/* Signup Form */}
           <div className="rounded-2xl border border-gray-200 bg-white px-8 py-8 shadow-sm">
-            <form className="space-y-6" action="#" method="POST">
+            <form className="space-y-6" onSubmit={handleSubmit}>
               <div>
                 <label htmlFor="company" className="block text-sm font-medium text-gray-700">
                   Company Name
@@ -34,6 +78,7 @@ export default function SignupPage() {
                     id="company"
                     name="company"
                     type="text"
+                    onChange = {(e) => setFormData({ ...formData, company: e.target.value })}
                     required
                     className="block w-full rounded-lg border border-gray-300 py-3 pl-10 pr-3 text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm"
                     placeholder="Your Company LLC"
@@ -53,6 +98,7 @@ export default function SignupPage() {
                     id="name"
                     name="name"
                     type="text"
+                    onChange = {(e) => setFormData({ ...formData, name: e.target.value })}
                     required
                     className="block w-full rounded-lg border border-gray-300 py-3 pl-10 pr-3 text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm"
                     placeholder="John Smith"
@@ -74,6 +120,7 @@ export default function SignupPage() {
                     type="email"
                     autoComplete="email"
                     required
+                    onChange = {(e) => setFormData({ ...formData, email: e.target.value })}
                     className="block w-full rounded-lg border border-gray-300 py-3 pl-10 pr-3 text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm"
                     placeholder="you@company.com"
                   />
@@ -94,6 +141,7 @@ export default function SignupPage() {
                     type="password"
                     autoComplete="new-password"
                     required
+                    onChange = {(e) => setFormData({ ...formData, password: e.target.value })}
                     className="block w-full rounded-lg border border-gray-300 py-3 pl-10 pr-3 text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:text-sm"
                     placeholder="••••••••"
                   />
