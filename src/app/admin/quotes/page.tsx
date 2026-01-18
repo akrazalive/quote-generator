@@ -103,6 +103,17 @@ export default function QuotesPage() {
     );
   };
 
+  async function handleSyncToZoho(quoteId: string) {
+  const response = await fetch(`/api/quotes/${quoteId}/sync`, {
+    method: 'POST',
+  });
+  
+  const result = await response.json();
+  if (result.success) {
+    alert('Synced to Zoho CRM!');
+  }
+}
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -191,7 +202,7 @@ export default function QuotesPage() {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Client
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="hidden px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Address
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -205,6 +216,9 @@ export default function QuotesPage() {
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Created By
+                    </th>
+                    <th className="rpx-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actions
                     </th>
                   </tr>
                 </thead>
@@ -223,7 +237,7 @@ export default function QuotesPage() {
                         <div className="text-sm text-gray-900">{quote.customerName || 'N/A'}</div>
                         <div className="text-sm text-gray-500">{quote.customerEmail || ''}</div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 hidden">
                         <div className="text-sm text-gray-900 max-w-xs truncate">
                           {quote.addressRaw}
                         </div>
@@ -241,6 +255,15 @@ export default function QuotesPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {quote.user.name || quote.user.companyName || 'N/A'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                       
+                        <button 
+                          onClick={() => handleSyncToZoho(quote.id)}
+                          className="px-3 py-1 bg-green-500 text-white text-xs rounded"
+                        >
+                          Sync to Zoho
+                        </button>
                       </td>
                     </tr>
                   ))}
