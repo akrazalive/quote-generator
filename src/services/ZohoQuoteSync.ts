@@ -36,13 +36,16 @@ export class ZohoQuoteSync {
     // 3. Create Quote in Zoho
     let zohoQuoteId = quote.zohoQuoteId;
     if (!zohoQuoteId) {
-      zohoQuoteId = await zohoCRM.createQuote({
+      // In services/ZohoQuoteSync.ts, modify the createQuote call:
+        zohoQuoteId = await zohoCRM.createQuote({
         Subject: `Quote ${quote.quoteNumber}`,
         Quote_Stage: 'Draft',
         Deal_Name: dealId,
         Contact_Name: contactId,
         Grand_Total: quote.total,
-      });
+        // Add this line:
+        AddOns: quote.addOns // This contains your line items
+        });
     }
 
     // 4. Update Prisma with Zoho IDs

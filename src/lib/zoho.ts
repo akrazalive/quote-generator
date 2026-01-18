@@ -17,10 +17,11 @@ export interface ZohoDeal {
 
 export interface ZohoQuote {
   Subject: string;
-  Quote_Stage: string; // e.g., "Draft"
+  Quote_Stage: string;
   Deal_Name?: string;
   Contact_Name?: string;
   Grand_Total: number;
+  AddOns?: any; // Add this line
 }
 
 class ZohoCRM {
@@ -118,20 +119,44 @@ class ZohoCRM {
     return result.data[0].details.id;
   }
 
-  async createQuote(quote: ZohoQuote): Promise<string> {
-    const token = await this.getAccessToken();
-    const response = await fetch(`${this.crmUrl}/Quotes`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Zoho-oauthtoken ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ data: [quote] }),
-    });
-    
-    const result = await response.json();
-    return result.data[0].details.id;
+  // Update the createQuote method
+async createQuote(quote: ZohoQuote): Promise<string> {
+  const token = await this.getAccessToken();
+  
+  // Prepare data with Product_Details if AddOns exist
+  const quoteData: any = {
+    Subject: quote.Subject,
+    Quote_Stage: quote.Quote_Stage,
+    Deal_Name: quote.Deal_Name,
+    Contact_Name: quote.Contact_Name,
+    Grand_Total: quote.Grand_Total,
+  };
+  
+  // Add line items if AddOns provided
+  if (quote.AddOns && Array.isArray(quote.AddOns)) {
+    quoteData.Product_Details = quote.AddOns.map((item: any) => ({
+      product: {
+        name: item.name || 'Service Item',
+        unit_price: item.price || item.unit_price || 0,
+        quantity: item.quantity || 1,
+        total: (item.price || 0) * (item.quantity || 1)
+      }
+    }));
   }
+  
+  const response = await fetch(`${this.crmUrl}/Quotes`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Zoho-oauthtoken ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ data: [quoteData] }),
+  });
+  
+  const result = await response.json();
+  return result.data[0].details.id;
+}
+
 }
 
 export const zohoCRM = new ZohoCRM();
