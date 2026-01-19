@@ -77,7 +77,9 @@ export class QuoteEngine {
         timeline: data.timeline,
         addOns: data.addOns || [],
 
-        serviceType: data.serviceType,
+        //serviceName: data.serviceName,  // Use serviceName instead
+// Or if you have service relation:
+        //serviceId: data.serviceId, 
         measurements: data.measurements,
         specialRequirements: data.specialRequirements,
         urgency: data.urgency || 'normal',
