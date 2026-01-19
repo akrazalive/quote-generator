@@ -6,7 +6,7 @@ export class ZohoQuoteSync {
   async syncQuoteToZoho(quoteId: string) {
     const quote = await db.quote.findUnique({
       where: { id: quoteId },
-      include: { user: true },
+      include: { user: true , service: true},
     });
 
     if (!quote) throw new Error('Quote not found');
@@ -26,7 +26,7 @@ export class ZohoQuoteSync {
     let dealId = quote.zohoDealId;
     if (!dealId) {
       dealId = await zohoCRM.createDeal({
-        Deal_Name: `Quote ${quote.quoteNumber} - ${quote.serviceType}`,
+        Deal_Name: `Quote ${quote.quoteNumber} - ${quote.service?.name || ''}`,
         Amount: quote.total,
         Stage: 'Qualification',
         Contact_Name: contactId,

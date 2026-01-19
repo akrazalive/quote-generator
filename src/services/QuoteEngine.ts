@@ -41,7 +41,8 @@ export class QuoteEngine {
     timeline?: string;
     addOns?: any[];
     measurements?: string;
-    serviceType?: string;
+    serviceId?: string;
+    categoryId?: string;
     specialRequirements?: string;
     urgency?: string;
     customerName?: string;
@@ -79,7 +80,8 @@ export class QuoteEngine {
 
         //serviceName: data.serviceName,  // Use serviceName instead
 // Or if you have service relation:
-        //serviceId: data.serviceId, 
+        serviceId: data.serviceId,
+        categoryId: data.categoryId, 
         measurements: data.measurements,
         specialRequirements: data.specialRequirements,
         urgency: data.urgency || 'normal',

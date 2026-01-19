@@ -17,7 +17,7 @@ interface FormData {
   placeId: string;
   
   // Step 2: Job Details
-  serviceType: string;
+  
   price: string;
   scope: string;
   timeline: string;
@@ -191,7 +191,7 @@ const Step2JobDetails = memo(({
           price: selectedService.basePrice.toString(),
           scope: selectedService.defaultScope || `${selectedService.name}. Includes materials and labor.`,
           timeline: selectedService.estimatedTime || '2-3 weeks',
-          serviceType: selectedService.name.toLowerCase() // keep for backward compatibility
+          // keep for backward compatibility
         }));
       }
     }
@@ -656,7 +656,7 @@ const calculateAddOnsTotal = useCallback(() => {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Service:</span>
-             <span className="font-medium capitalize">{formData.serviceName || formData.serviceType || 'Not specified'}</span>
+             <span className="font-medium capitalize">{formData.serviceName || 'Not specified'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Location:</span>
@@ -708,7 +708,6 @@ export default function QuoteForm() {
     lat: '',
     lng: '',
     placeId: '',
-    serviceType: '',
     price: '',
     scope: '',
     timeline: '',
