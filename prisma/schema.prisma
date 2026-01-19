@@ -69,7 +69,7 @@ model Quote {
   addOns        Json?
 
   // NEW FIELDS from your form
-  serviceType        String?
+  
   measurements       String?
   specialRequirements String?
   urgency            String?   @default("normal")
@@ -108,6 +108,12 @@ model Quote {
   // PDF
   pdfUrl       String?
   pdfPath      String?
+
+  serviceId     String?
+  service       Service? @relation(fields: [serviceId], references: [id])
+  
+  categoryId    String?
+  category      ServiceCategory? @relation(fields: [categoryId], references: [id])
 }
 
 model ImageCache {
@@ -126,4 +132,50 @@ model ZohoToken {
   expiresAt    DateTime
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model ServiceCategory {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  icon        String?   // e.g., "🏠", "🔧", etc.
+  color       String?   // Optional: for UI styling
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  services    Service[]
+  quotes      Quote[]   // Quotes can belong to a category
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  
+  // Pricing
+  basePrice    Float
+  unitType     String?   // "fixed", "hourly", "per_sqft", etc.
+  minPrice     Float?
+  maxPrice     Float?
+  
+  // Configuration
+  categoryId  String
+  category    ServiceCategory @relation(fields: [categoryId], references: [id])
+  
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  estimatedTime String? // e.g., "2-3 weeks", "1 day"
+  defaultScope String?  // Default scope text
+  
+  // Relations
+  quotes      Quote[]   // Many quotes can use this service
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([categoryId, sortOrder])
+  @@index([isActive])
 }
