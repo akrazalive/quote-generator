@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback, memo } from 'react';
 import AddressAutocomplete from './AddressAutocomplete';
 import { useRouter } from 'next/navigation';
 
+
 interface FormData {
   // Step 1: Address
   address: string;
@@ -26,6 +27,10 @@ interface FormData {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  
+  serviceId: string;        // Store selected service ID
+  serviceName: string;      // Store selected service name
+  categoryId: string; 
   
   // Step 4: AI Options & Extras
   addOns: Array<{ id: string; name: string; price: number }>;
@@ -128,6 +133,27 @@ const Step1Address = memo(({
 Step1Address.displayName = 'Step1Address';
 
 // Memoized Step 2 Component
+
+interface ServiceCategory {
+  id: string;
+  name: string;
+  description?: string;
+  icon?: string;
+  services: Service[];
+}
+
+interface Service {
+  id: string;
+  name: string;
+  description?: string;
+  basePrice: number;
+  unitType?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  estimatedTime?: string;
+  defaultScope?: string;
+}
+// Memoized Step 2 Component
 const Step2JobDetails = memo(({ 
   formData, 
   setFormData 
@@ -135,42 +161,88 @@ const Step2JobDetails = memo(({
   formData: FormData;
   setFormData: React.Dispatch<React.SetStateAction<FormData>>;
 }) => {
-  const serviceTypes = [
-    { id: 'renovation', name: 'Renovation', icon: '🏠' },
-    { id: 'repair', name: 'Repair', icon: '🔧' },
-    { id: 'maintenance', name: 'Maintenance', icon: '🛠️' },
-    { id: 'installation', name: 'Installation', icon: '📦' },
-    { id: 'cleaning', name: 'Cleaning', icon: '✨' },
-    { id: 'inspection', name: 'Inspection', icon: '🔍' }
-  ];
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
+  const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(true);
 
-  const popularServices = [
-    { name: 'Bathroom Renovation', basePrice: '1500', description: 'Complete bathroom remodel' },
-    { name: 'Kitchen Cabinets', basePrice: '2500', description: 'Cabinet installation/repair' },
-    { name: 'Flooring', basePrice: '1200', description: 'Hardwood or laminate flooring' },
-    { name: 'Painting', basePrice: '800', description: 'Interior/exterior painting' },
-    { name: 'Plumbing', basePrice: '500', description: 'Fixture installation/repair' },
-    { name: 'Electrical', basePrice: '600', description: 'Wiring/outlet installation' }
-  ];
+  // Fetch categories and services on component mount
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
-  const handleServiceSelect = useCallback((service: typeof popularServices[0]) => {
-    setFormData(prev => ({
-      ...prev,
-      serviceType: service.name.toLowerCase(),
-      price: service.basePrice,
-      scope: `${service.description}. Includes materials and labor.`,
-      timeline: '2-3 weeks'
-    }));
-  }, [setFormData]);
+  // When a service is selected, populate the form
+  useEffect(() => {
+    if (selectedServiceId && categories.length > 0) {
+      const selectedService = categories
+        .flatMap(cat => cat.services)
+        .find(service => service.id === selectedServiceId);
+      
+      if (selectedService) {
+        const category = categories.find(cat => 
+          cat.services.some(s => s.id === selectedServiceId)
+        );
+        
+        setFormData(prev => ({
+          ...prev,
+          serviceId: selectedService.id,
+          serviceName: selectedService.name,
+          categoryId: category?.id || '',
+          price: selectedService.basePrice.toString(),
+          scope: selectedService.defaultScope || `${selectedService.name}. Includes materials and labor.`,
+          timeline: selectedService.estimatedTime || '2-3 weeks',
+          serviceType: selectedService.name.toLowerCase() // keep for backward compatibility
+        }));
+      }
+    }
+  }, [selectedServiceId, categories, setFormData]);
+
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch('/api/admin/service-categories');
+      const data = await response.json();
+      setCategories(data);
+      setIsLoading(false);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      setIsLoading(false);
+    }
+  };
+
+  const handleCategorySelect = (categoryId: string) => {
+    setSelectedCategoryId(categoryId);
+    setSelectedServiceId(''); // Reset service selection when category changes
+  };
+
+  const handleServiceSelect = (serviceId: string) => {
+    setSelectedServiceId(serviceId);
+  };
 
   const handleInputChange = useCallback((field: keyof FormData) => 
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setFormData(prev => ({ ...prev, [field]: e.target.value }));
     }, [setFormData]);
 
-  const handleServiceTypeClick = useCallback((serviceId: string) => {
-    setFormData(prev => ({ ...prev, serviceType: serviceId }));
-  }, [setFormData]);
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <h2 className="text-xl font-semibold text-gray-800">🛠️ Job Details</h2>
+        <div className="animate-pulse space-y-4">
+          <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+          <div className="grid grid-cols-3 gap-3">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-20 bg-gray-200 rounded-lg"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const selectedCategory = categories.find(cat => cat.id === selectedCategoryId);
+  const servicesToShow = selectedCategoryId === 'all' 
+    ? categories.flatMap(cat => cat.services)
+    : selectedCategory?.services || [];
 
   return (
     <div className="space-y-6">
@@ -178,51 +250,82 @@ const Step2JobDetails = memo(({
       <p className="text-gray-600 mb-6">Describe the work to be performed and provide pricing details.</p>
       
       <div className="space-y-6">
+        {/* Categories Selection */}
         <div>
           <label className="block text-sm font-medium mb-3 text-gray-700">
-            Service Type *
+            Service Category *
           </label>
           <div className="grid grid-cols-3 gap-3">
-            {serviceTypes.map((service) => (
+            <button
+              type="button"
+              onClick={() => handleCategorySelect('all')}
+              className={`p-3 border rounded-lg flex flex-col items-center justify-center transition-all ${
+                selectedCategoryId === 'all'
+                  ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
+                  : 'border-gray-300 hover:border-blue-300 hover:bg-gray-50'
+              }`}
+            >
+              <span className="text-xl mb-1">📋</span>
+              <span className="text-sm font-medium">All Services</span>
+            </button>
+            
+            {categories.map((category) => (
               <button
-                key={service.id}
+                key={category.id}
                 type="button"
-                onClick={() => handleServiceTypeClick(service.id)}
+                onClick={() => handleCategorySelect(category.id)}
                 className={`p-3 border rounded-lg flex flex-col items-center justify-center transition-all ${
-                  formData.serviceType === service.id
+                  selectedCategoryId === category.id
                     ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
                     : 'border-gray-300 hover:border-blue-300 hover:bg-gray-50'
                 }`}
               >
-                <span className="text-xl mb-1">{service.icon}</span>
-                <span className="text-sm font-medium">{service.name}</span>
+                <span className="text-xl mb-1">{category.icon || '🏠'}</span>
+                <span className="text-sm font-medium">{category.name}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-3 text-gray-700">
-            Quick Templates (Optional)
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            {popularServices.map((service) => (
-              <button
-                key={service.name}
-                type="button"
-                onClick={() => handleServiceSelect(service)}
-                className="p-3 border border-gray-300 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all text-left"
-              >
-                <div className="font-medium text-gray-800">{service.name}</div>
-                <div className="text-sm text-gray-600 mt-1">{service.description}</div>
-                <div className="text-sm font-semibold text-blue-600 mt-2">
-                  From ${service.basePrice}
-                </div>
-              </button>
-            ))}
+        {/* Services Selection */}
+        {selectedCategoryId && (
+          <div>
+            <label className="block text-sm font-medium mb-3 text-gray-700">
+              Select Service *
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              {servicesToShow.map((service) => (
+                <button
+                  key={service.id}
+                  type="button"
+                  onClick={() => handleServiceSelect(service.id)}
+                  className={`p-3 border rounded-lg text-left transition-all ${
+                    selectedServiceId === service.id
+                      ? 'border-green-500 bg-green-50 ring-2 ring-green-200'
+                      : 'border-gray-300 hover:border-blue-300 hover:bg-gray-50'
+                  }`}
+                >
+                  <div className="font-medium text-gray-800">{service.name}</div>
+                  {service.description && (
+                    <div className="text-sm text-gray-600 mt-1 line-clamp-2">
+                      {service.description}
+                    </div>
+                  )}
+                  <div className="text-sm font-semibold text-blue-600 mt-2">
+                    ${service.basePrice}
+                  </div>
+                  {service.estimatedTime && (
+                    <div className="text-xs text-gray-500 mt-1">
+                      ⏱️ {service.estimatedTime}
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
+        {/* Manual Inputs */}
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1 text-gray-700">
@@ -553,7 +656,7 @@ const calculateAddOnsTotal = useCallback(() => {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Service:</span>
-              <span className="font-medium capitalize">{formData.serviceType || 'Not specified'}</span>
+             <span className="font-medium capitalize">{formData.serviceName || formData.serviceType || 'Not specified'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Location:</span>
@@ -613,6 +716,9 @@ export default function QuoteForm() {
     customerName: '',
     customerEmail: '',
     customerPhone: '',
+    serviceId: '',
+    serviceName: '',
+    categoryId: '',
     addOns: [],
     specialRequirements: '',
     urgency: 'normal'
@@ -631,7 +737,9 @@ export default function QuoteForm() {
       customerName: 'Alex Johnson',
       customerEmail: 'alex.johnson@example.com',
       customerPhone: '(416) 555-1234',
-      serviceType: 'renovation',
+      serviceId: '',
+  serviceName: 'Bathroom Renovation',
+  categoryId: '',
       measurements: 'Bathroom: 8x10 ft',
       urgency: 'normal',
       addOns: []
@@ -684,6 +792,9 @@ const handleSubmit = async (e: React.FormEvent) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
+          serviceId: formData.serviceId,           // Add this
+          categoryId: formData.categoryId,         // Add this
+          serviceName: formData.serviceName,
           lat: formData.lat ? parseFloat(formData.lat) : undefined,
           lng: formData.lng ? parseFloat(formData.lng) : undefined
         })
