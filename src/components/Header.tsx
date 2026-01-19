@@ -79,6 +79,9 @@ export default function Header() {
           </div>
           
           <div className="flex items-center space-x-4">
+            <Link href="/services" className="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
+              Our Services
+            </Link>
             <Link 
               href="/quotes/new" 
               className="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
