@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 interface QuoteDetailPageProps {
   params: Promise<{
     id: string;
+   
   }>;
 }
 
@@ -18,6 +19,10 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
   // Fetch the actual quote from your database
   const quote = await db.quote.findUnique({
     where: { id },
+     include: {                // Add this
+    service: true,          // Include the related service
+    category: true          // Include the related category if needed
+    }
   });
 
   if (!quote) {
@@ -106,14 +111,14 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
         </div>
 
         {/* NEW: Job Details Section */}
-        {(quote.serviceType || quote.measurements) && (
+        {(quote.service?.name || quote.measurements) && (
           <div className="mb-8 bg-yellow-50 p-4 rounded-lg border border-yellow-100">
             <h2 className="font-semibold text-lg text-gray-800 mb-3">Job Details</h2>
             <div className="space-y-3">
-              {quote.serviceType && (
+              {quote.service?.name && (
                 <div>
                   <h3 className="font-medium text-gray-700 mb-1">Service Type</h3>
-                  <p className="text-gray-600 capitalize">{quote.serviceType}</p>
+                  <p className="text-gray-600 capitalize">{quote.service?.name}</p>
                 </div>
               )}
               
@@ -335,7 +340,7 @@ export default async function QuoteDetailPage({ params }: QuoteDetailPageProps) 
                 quoteNumber: quote.quoteNumber,
                 status: quote.status,
                 // NEW FIELDS
-                serviceType: quote.serviceType,
+                serviceName: quote.service?.name,
                 measurements: quote.measurements,
                 urgency: quote.urgency,
                 specialRequirements: quote.specialRequirements,
