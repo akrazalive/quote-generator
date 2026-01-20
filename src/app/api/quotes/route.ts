@@ -82,7 +82,8 @@ export async function POST(request: NextRequest) {
       addOns: body.addOns || [],
       customerName: body.customerName,
       customerEmail: body.customerEmail,
-      customerPhone: body.customerPhone
+      customerPhone: body.customerPhone,
+      aiGeneratedContent: body.aiGeneratedContent || null,
     });
 
     // Update quote with lat/lng if we have them

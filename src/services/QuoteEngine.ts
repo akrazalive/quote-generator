@@ -48,6 +48,7 @@ export class QuoteEngine {
     customerName?: string;
     customerEmail?: string;
     customerPhone?: string;
+    aiGeneratedContent?: any;
   }) {
     // Generate quote number
     const quoteNumber = await this.generateQuoteNumber();
@@ -85,7 +86,16 @@ export class QuoteEngine {
         measurements: data.measurements,
         specialRequirements: data.specialRequirements,
         urgency: data.urgency || 'normal',
-        
+
+        //AI Generated Content
+          executiveSummary : data.aiGeneratedContent?.executiveSummary || null,
+          scopeOfWork : data.aiGeneratedContent?.scopeOfWork || null,
+          assumptions : data.aiGeneratedContent?.assumptions || null,
+          exclusions : data.aiGeneratedContent?.exclusions || null,
+          schedule : data.aiGeneratedContent?.schedule || null,
+          warranty : data.aiGeneratedContent?.warranty || null,
+          nextSteps : data.aiGeneratedContent?.nextSteps || null,
+
         // Totals
         subtotal: totals.subtotal,
         tax: totals.tax,

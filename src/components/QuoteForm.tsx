@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, memo } from 'react';
 import AddressAutocomplete from './AddressAutocomplete';
 import { useRouter } from 'next/navigation';
-
+import { suggestAddOns, generateQuoteContent } from '@/utils/ai-service';
 
 interface FormData {
   // Step 1: Address
@@ -17,7 +17,6 @@ interface FormData {
   placeId: string;
   
   // Step 2: Job Details
-  
   price: string;
   scope: string;
   timeline: string;
@@ -133,7 +132,6 @@ const Step1Address = memo(({
 Step1Address.displayName = 'Step1Address';
 
 // Memoized Step 2 Component
-
 interface ServiceCategory {
   id: string;
   name: string;
@@ -153,6 +151,7 @@ interface Service {
   estimatedTime?: string;
   defaultScope?: string;
 }
+
 // Memoized Step 2 Component
 const Step2JobDetails = memo(({ 
   formData, 
@@ -191,7 +190,6 @@ const Step2JobDetails = memo(({
           price: selectedService.basePrice.toString(),
           scope: selectedService.defaultScope || `${selectedService.name}. Includes materials and labor.`,
           timeline: selectedService.estimatedTime || '2-3 weeks',
-          // keep for backward compatibility
         }));
       }
     }
@@ -211,7 +209,7 @@ const Step2JobDetails = memo(({
 
   const handleCategorySelect = (categoryId: string) => {
     setSelectedCategoryId(categoryId);
-    setSelectedServiceId(''); // Reset service selection when category changes
+    setSelectedServiceId('');
   };
 
   const handleServiceSelect = (serviceId: string) => {
@@ -250,7 +248,6 @@ const Step2JobDetails = memo(({
       <p className="text-gray-600 mb-6">Describe the work to be performed and provide pricing details.</p>
       
       <div className="space-y-6">
-        {/* Categories Selection */}
         <div>
           <label className="block text-sm font-medium mb-3 text-gray-700">
             Service Category *
@@ -287,7 +284,6 @@ const Step2JobDetails = memo(({
           </div>
         </div>
 
-        {/* Services Selection */}
         {selectedCategoryId && (
           <div>
             <label className="block text-sm font-medium mb-3 text-gray-700">
@@ -325,7 +321,6 @@ const Step2JobDetails = memo(({
           </div>
         )}
 
-        {/* Manual Inputs */}
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1 text-gray-700">
@@ -471,43 +466,138 @@ Step3CustomerInfo.displayName = 'Step3CustomerInfo';
 // Memoized Step 4 Component
 const Step4Review = memo(({ 
   formData, 
-  setFormData 
+  setFormData,
+  aiContent,
+  setAiContent
 }: { 
   formData: FormData;
   setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+  aiContent: {
+    executiveSummary: string;
+    scopeOfWork: string;
+    assumptions: string;
+    exclusions: string;
+    schedule: string;
+    warranty: string;
+    nextSteps: string;
+  };
+  setAiContent: React.Dispatch<React.SetStateAction<{
+    executiveSummary: string;
+    scopeOfWork: string;
+    assumptions: string;
+    exclusions: string;
+    schedule: string;
+    warranty: string;
+    nextSteps: string;
+  }>>;
 }) => {
-  const addOnOptions = [
-    { id: 'site_prep', name: 'Site Preparation & Cleanup', price: 250 },
-    { id: 'material_delivery', name: 'Material Delivery', price: 150 },
-    { id: 'permits', name: 'Permit Acquisition', price: 350 },
-    { id: 'design_consult', name: 'Design Consultation', price: 200 },
-    { id: 'extended_warranty', name: 'Extended Warranty (2 years)', price: 300 },
-    { id: 'rush_fee', name: 'Rush Service Fee', price: 500 }
-  ];
+  const [addOnOptions, setAddOnOptions] = useState<Array<{ id: string; name: string; price: number; description?: string }>>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [showAiFields, setShowAiFields] = useState(false);
 
-const toggleAddOn = useCallback((addOn: { id: string, name: string, price: number }) => {
-  setFormData(prev => {
-    const alreadySelected = prev.addOns.some(item => item.id === addOn.id);
-    
-    if (alreadySelected) {
-      return { 
-        ...prev, 
-        addOns: prev.addOns.filter(item => item.id !== addOn.id) 
-      };
-    } else {
-      return { 
-        ...prev, 
-        addOns: [...prev.addOns, addOn] 
-      };
+  // Fetch AI suggestions when step loads and service is selected
+  useEffect(() => {
+    if (formData.serviceName && formData.address && !isGenerating && addOnOptions.length === 0) {
+      generateAiContent();
     }
-  });
-}, [setFormData]);
+  }, [formData.serviceName, formData.address]);
 
+  const generateAiContent = async () => {
+    if (!formData.serviceName || !formData.address) return;
+    
+    setIsGenerating(true);
+    setProgress(0);
+    
+    try {
+      const progressInterval = setInterval(() => {
+        setProgress(prev => {
+          if (prev >= 90) {
+            clearInterval(progressInterval);
+            return 90;
+          }
+          return prev + 10;
+        });
+      }, 200);
 
-const calculateAddOnsTotal = useCallback(() => {
-  return formData.addOns
-    .reduce((sum, addOn) => sum + addOn.price, 0);
-}, [formData.addOns]);
+      // Generate add-ons
+      const suggestedAddOns = await suggestAddOns(
+        formData.categoryId || 'General',
+        formData.serviceName,
+        `${formData.address}, ${formData.city}`
+      );
+      
+      const transformedAddOns = suggestedAddOns.map((addon: any) => ({
+        id: addon.id || addon.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+        name: addon.name,
+        price: addon.price,
+        description: addon.description
+      }));
+      
+      setAddOnOptions(transformedAddOns);
+      setProgress(50);
+
+      // Generate quote content
+      const generatedContent = await generateQuoteContent({
+        serviceCategory: formData.categoryId || 'General',
+        serviceName: formData.serviceName,
+        address: formData.address,
+        city: formData.city,
+        price: formData.price,
+        scope: formData.scope,
+        timeline: formData.timeline,
+        measurements: formData.measurements
+      });
+
+      setAiContent(generatedContent);
+      setProgress(100);
+      
+      setFormData(prev => ({
+        ...prev,
+        scope: prev.scope || generatedContent.scopeOfWork,
+        specialRequirements: prev.specialRequirements || 
+          `${generatedContent.assumptions}\n\n${generatedContent.exclusions}`
+      }));
+
+      clearInterval(progressInterval);
+      setIsGenerating(false);
+      
+    } catch (error) {
+      console.error('Error generating AI content:', error);
+      setIsGenerating(false);
+      setProgress(0);
+      setAddOnOptions([
+        { id: 'site_prep', name: 'Site Preparation & Cleanup', price: 250 },
+        { id: 'material_delivery', name: 'Material Delivery', price: 150 },
+        { id: 'permits', name: 'Permit Acquisition', price: 350 },
+        { id: 'design_consult', name: 'Design Consultation', price: 200 },
+        { id: 'extended_warranty', name: 'Extended Warranty (2 years)', price: 300 },
+        { id: 'rush_fee', name: 'Rush Service Fee', price: 500 }
+      ]);
+    }
+  };
+
+  const toggleAddOn = useCallback((addOn: { id: string, name: string, price: number }) => {
+    setFormData(prev => {
+      const alreadySelected = prev.addOns.some(item => item.id === addOn.id);
+      
+      if (alreadySelected) {
+        return { 
+          ...prev, 
+          addOns: prev.addOns.filter(item => item.id !== addOn.id) 
+        };
+      } else {
+        return { 
+          ...prev, 
+          addOns: [...prev.addOns, addOn] 
+        };
+      }
+    });
+  }, [setFormData]);
+
+  const calculateAddOnsTotal = useCallback(() => {
+    return formData.addOns.reduce((sum, addOn) => sum + addOn.price, 0);
+  }, [formData.addOns]);
 
   const handleUrgencyClick = useCallback((urgency: string) => {
     setFormData(prev => ({ ...prev, urgency }));
@@ -517,17 +607,59 @@ const calculateAddOnsTotal = useCallback(() => {
     setFormData(prev => ({ ...prev, specialRequirements: e.target.value }));
   }, [setFormData]);
 
+  const handleAiContentChange = useCallback((field: keyof typeof aiContent) => 
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setAiContent(prev => ({ ...prev, [field]: e.target.value }));
+    }, [setAiContent]);
+
+  const applyAiContent = useCallback(() => {
+    setFormData(prev => ({
+      ...prev,
+      scope: aiContent.scopeOfWork,
+      specialRequirements: `${aiContent.assumptions}\n\n${aiContent.exclusions}\n\n${prev.specialRequirements || ''}`.trim()
+    }));
+    alert('AI content applied to quote!');
+  }, [aiContent, setFormData]);
+
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-semibold text-gray-800">✨ AI Options & Review</h2>
       <p className="text-gray-600 mb-6">Configure AI enhancements and review your quote details.</p>
       
+      {isGenerating && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-medium text-blue-700">🤖 AI is generating content...</span>
+            <span className="text-sm font-semibold text-blue-600">{progress}%</span>
+          </div>
+          <div className="w-full bg-blue-100 rounded-full h-2">
+            <div 
+              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            ></div>
+          </div>
+          <p className="text-sm text-blue-600 mt-2">
+            Generating add-ons and professional content based on your service...
+          </p>
+        </div>
+      )}
+
       <div className="space-y-8">
         <div className="border border-gray-200 rounded-lg p-5 bg-white">
-          <h3 className="font-semibold text-gray-800 mb-3 flex items-center">
-            <span className="mr-2">🤖</span> AI Content Enhancement
-          </h3>
-          <div className="space-y-3">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="font-semibold text-gray-800 flex items-center">
+              <span className="mr-2">🤖</span> AI Content Generation
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowAiFields(!showAiFields)}
+              className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+            >
+              {showAiFields ? 'Hide AI Fields' : 'Show AI Fields'}
+            </button>
+          </div>
+          
+          <div className="space-y-3 mb-4">
             <label className="flex items-center space-x-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -537,75 +669,203 @@ const calculateAddOnsTotal = useCallback(() => {
                 disabled
               />
               <div>
-                <span className="text-gray-700 font-medium">Enable AI Content Generation</span>
+                <span className="text-gray-700 font-medium">AI Content Generation Enabled</span>
                 <p className="text-sm text-gray-500">
-                  AI will generate professional scope description, assumptions, exclusions, and next steps
-                </p>
-              </div>
-            </label>
-            
-            <label className="flex items-center space-x-3 cursor-pointer">
-              <input
-                type="checkbox"
-                defaultChecked
-                className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
-              />
-              <div>
-                <span className="text-gray-700 font-medium">Smart Upsell Suggestions</span>
-                <p className="text-sm text-gray-500">
-                  AI will suggest relevant add-ons based on the job type
-                </p>
-              </div>
-            </label>
-            
-            <label className="flex items-center space-x-3 cursor-pointer">
-              <input
-                type="checkbox"
-                defaultChecked
-                className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
-              />
-              <div>
-                <span className="text-gray-700 font-medium">Professional Language Optimization</span>
-                <p className="text-sm text-gray-500">
-                  Enhance readability and professionalism of all quote content
+                  Professional content generated based on service and location
                 </p>
               </div>
             </label>
           </div>
+
+          {showAiFields && (
+            <div className="mt-4 space-y-4 border-t pt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">
+                    Executive Summary
+                  </label>
+                  <textarea
+                    value={aiContent.executiveSummary}
+                    onChange={handleAiContentChange('executiveSummary')}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    rows={2}
+                    placeholder="AI-generated summary..."
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">
+                    Scope of Work
+                  </label>
+                  <textarea
+                    value={aiContent.scopeOfWork}
+                    onChange={handleAiContentChange('scopeOfWork')}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    rows={2}
+                    placeholder="AI-generated scope..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">
+                    Assumptions
+                  </label>
+                  <textarea
+                    value={aiContent.assumptions}
+                    onChange={handleAiContentChange('assumptions')}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    rows={2}
+                    placeholder="AI-generated assumptions..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">
+                    Exclusions
+                  </label>
+                  <textarea
+                    value={aiContent.exclusions}
+                    onChange={handleAiContentChange('exclusions')}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    rows={2}
+                    placeholder="AI-generated exclusions..."
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">
+                    Schedule
+                  </label>
+                  <textarea
+                    value={aiContent.schedule}
+                    onChange={handleAiContentChange('schedule')}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    rows={2}
+                    placeholder="AI-generated schedule..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">
+                    Warranty
+                  </label>
+                  <textarea
+                    value={aiContent.warranty}
+                    onChange={handleAiContentChange('warranty')}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    rows={2}
+                    placeholder="AI-generated warranty..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">
+                    Next Steps
+                  </label>
+                  <textarea
+                    value={aiContent.nextSteps}
+                    onChange={handleAiContentChange('nextSteps')}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    rows={2}
+                    placeholder="AI-generated next steps..."
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={applyAiContent}
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors"
+                >
+                  Apply AI Content to Quote
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="border border-gray-200 rounded-lg p-5 bg-white">
-          <h3 className="font-semibold text-gray-800 mb-4">➕ Recommended Add-ons</h3>
-          <div className="space-y-3">
-            {addOnOptions.map((addOn) => (
-              <label
-                key={addOn.id}
-                className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-all ${
-                  formData.addOns.some(item => item.id === addOn.id)
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-300 hover:bg-gray-50'
-                }`}
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="font-semibold text-gray-800">➕ AI-Suggested Add-ons</h3>
+            {!isGenerating && (
+              <button
+                type="button"
+                onClick={generateAiContent}
+                className="text-sm text-blue-600 hover:text-blue-800 font-medium"
               >
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="checkbox"
-                    checked={formData.addOns.some(item => item.id === addOn.id)}
-                    onChange={() => toggleAddOn(addOn)}
-                    className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
-                  />
-                  <span className="text-gray-700">{addOn.name}</span>
-                </div>
-                <span className="font-semibold text-blue-600">+${addOn.price}</span>
-              </label>
-            ))}
+                Regenerate Suggestions
+              </button>
+            )}
           </div>
-          {formData.addOns.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <div className="flex justify-between text-gray-700">
-                <span>Add-ons Total:</span>
-                <span className="font-semibold">+${calculateAddOnsTotal()}</span>
-              </div>
+          
+          {isGenerating ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="animate-pulse flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <div className="h-4 w-4 bg-gray-300 rounded"></div>
+                    <div className="space-y-2">
+                      <div className="h-3 w-32 bg-gray-300 rounded"></div>
+                      <div className="h-2 w-24 bg-gray-200 rounded"></div>
+                    </div>
+                  </div>
+                  <div className="h-3 w-16 bg-gray-300 rounded"></div>
+                </div>
+              ))}
             </div>
+          ) : (
+            <>
+              <div className="space-y-3">
+                {addOnOptions.map((addOn) => (
+                  <label
+                    key={addOn.id}
+                    className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-all ${
+                      formData.addOns.some(item => item.id === addOn.id)
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-gray-300 hover:bg-gray-50'
+                    }`}
+                  >
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3">
+                        <input
+                          type="checkbox"
+                          checked={formData.addOns.some(item => item.id === addOn.id)}
+                          onChange={() => toggleAddOn(addOn)}
+                          className="h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
+                        />
+                        <div>
+                          <span className="text-gray-700 font-medium">{addOn.name}</span>
+                          {addOn.description && (
+                            <p className="text-sm text-gray-500 mt-1">{addOn.description}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="font-semibold text-blue-600 whitespace-nowrap ml-4">
+                      +${addOn.price}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              
+              {addOnOptions.length === 0 && (
+                <p className="text-gray-500 text-center py-4">
+                  No add-ons suggested yet. Complete previous steps or click "Regenerate Suggestions".
+                </p>
+              )}
+
+              {formData.addOns.length > 0 && (
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <div className="flex justify-between text-gray-700">
+                    <span>Add-ons Total:</span>
+                    <span className="font-semibold">+${calculateAddOnsTotal()}</span>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -656,7 +916,7 @@ const calculateAddOnsTotal = useCallback(() => {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-600">Service:</span>
-             <span className="font-medium capitalize">{formData.serviceName || 'Not specified'}</span>
+              <span className="font-medium capitalize">{formData.serviceName || 'Not specified'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Location:</span>
@@ -723,6 +983,16 @@ export default function QuoteForm() {
     urgency: 'normal'
   });
 
+  const [aiContent, setAiContent] = useState({
+    executiveSummary: '',
+    scopeOfWork: '',
+    assumptions: '',
+    exclusions: '',
+    schedule: '',
+    warranty: '',
+    nextSteps: ''
+  });
+
   // Initialize with Canadian sample data
   useEffect(() => {
     const sampleData: Partial<FormData> = {
@@ -737,8 +1007,8 @@ export default function QuoteForm() {
       customerEmail: 'alex.johnson@example.com',
       customerPhone: '(416) 555-1234',
       serviceId: '',
-  serviceName: 'Bathroom Renovation',
-  categoryId: '',
+      serviceName: 'Bathroom Renovation',
+      categoryId: '',
       measurements: 'Bathroom: 8x10 ft',
       urgency: 'normal',
       addOns: []
@@ -747,7 +1017,6 @@ export default function QuoteForm() {
     setFormData(prev => ({ ...prev, ...sampleData }));
   }, []);
 
-  // Handle address selection
   const handleAddressChange = useCallback((address: string, details?: {
     street?: string;
     city?: string;
@@ -781,21 +1050,33 @@ export default function QuoteForm() {
     }
   }, [currentStep]);
 
-const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
+      const aiGeneratedContent = {
+        executiveSummary: aiContent.executiveSummary,
+        scopeOfWork: aiContent.scopeOfWork,
+        assumptions: aiContent.assumptions,
+        exclusions: aiContent.exclusions,
+        schedule: aiContent.schedule,
+        warranty: aiContent.warranty,
+        nextSteps: aiContent.nextSteps
+      };
+
       const response = await fetch('/api/quotes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          serviceId: formData.serviceId,           // Add this
-          categoryId: formData.categoryId,         // Add this
+          serviceId: formData.serviceId,
+          categoryId: formData.categoryId,
           serviceName: formData.serviceName,
           lat: formData.lat ? parseFloat(formData.lat) : undefined,
-          lng: formData.lng ? parseFloat(formData.lng) : undefined
+          lng: formData.lng ? parseFloat(formData.lng) : undefined,
+          aiGeneratedContent,
+          addOns: formData.addOns,
         })
       });
 
@@ -814,14 +1095,12 @@ const handleSubmit = async (e: React.FormEvent) => {
     }
   };
 
-  // Handle Enter key press to prevent form submission
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.currentTarget.tagName !== 'TEXTAREA') {
       e.preventDefault();
     }
   }, []);
 
-  // Render current step
   const renderStep = useCallback(() => {
     const stepProps = {
       formData,
@@ -837,15 +1116,20 @@ const handleSubmit = async (e: React.FormEvent) => {
       case 3:
         return <Step3CustomerInfo key="step3" formData={formData} setFormData={setFormData} />;
       case 4:
-        return <Step4Review key="step4" formData={formData} setFormData={setFormData} />;
+        return <Step4Review 
+          key="step4" 
+          formData={formData} 
+          setFormData={setFormData} 
+          aiContent={aiContent} 
+          setAiContent={setAiContent} 
+        />;
       default:
         return <Step1Address key="step1" {...stepProps} />;
     }
-  }, [currentStep, formData, handleAddressChange]);
+  }, [currentStep, formData, handleAddressChange, aiContent, setAiContent]);
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6">
-      {/* Progress Bar */}
       <div className="mb-8">
         <div className="flex justify-between items-center mb-4">
           <h1 className="text-2xl font-bold text-gray-800">Create New Quote</h1>
@@ -887,43 +1171,39 @@ const handleSubmit = async (e: React.FormEvent) => {
         </div>
       </div>
 
-      {/* Form Content */}
-{/* Form Content */}
-<form onSubmit={handleSubmit} className="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200">
-  {renderStep()}
-</form>
+      <form onSubmit={handleSubmit} className="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200">
+        {renderStep()}
+      </form>
 
-{/* Navigation Buttons - MOVED OUTSIDE THE FORM */}
-<div className="flex justify-between mt-8 pt-6 border-t border-gray-200 bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200 -mt-6">
-  <button
-    type="button"
-    onClick={handleBack}
-    disabled={currentStep === 1 || loading}
-    className="px-6 py-3 border border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-  >
-    ← Back
-  </button>
-  
-  {currentStep < totalSteps ? (
-    <button
-      type="button"
-      onClick={handleNext}
-      className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-    >
-      Continue →
-    </button>
-  ) : (
-    <button
-      type="button"
-      onClick={handleSubmit}
-      disabled={loading}
-      className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
-    >
-      {loading ? 'Creating Quote...' : 'Generate Quote & PDF'}
-    </button>
-  )}
-</div>
-
+      <div className="flex justify-between mt-8 pt-6 border-t border-gray-200 bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200 -mt-6">
+        <button
+          type="button"
+          onClick={handleBack}
+          disabled={currentStep === 1 || loading}
+          className="px-6 py-3 border border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          ← Back
+        </button>
+        
+        {currentStep < totalSteps ? (
+          <button
+            type="button"
+            onClick={handleNext}
+            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+          >
+            Continue →
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={loading}
+            className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
+          >
+            {loading ? 'Creating Quote...' : 'Generate Quote & PDF'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
