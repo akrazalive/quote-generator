@@ -1,0 +1,181 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL") // This works in Prisma 6
+}
+
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String? 
+  companyName   String?
+  logo          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  quotes        Quote[]
+  companyConfig CompanyConfig?
+}
+
+model CompanyConfig {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  services    Json     // Service catalog
+  terms       String?
+  paymentInfo Json?
+  taxRate     Float    @default(0.13)
+  address     String?
+  phone       String?
+  email       String?
+  disclaimers String[]
+}
+
+model Quote {
+  id            String   @id @default(cuid())
+  quoteNumber   String   @unique
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  
+  // Customer Info
+  customerName  String?
+  customerEmail String?
+  customerPhone String?
+  
+  // Address Info
+  addressRaw    String
+  addressUnit   String?
+  addressCity   String?
+  addressPostal String?
+  lat           Float?
+  lng           Float?
+  placeId       String?
+  
+  // Quote Details
+  price         Float
+  scope         String?
+  timeline      String?
+  addOns        Json?
+
+  // NEW FIELDS from your form
+  
+  measurements       String?
+  specialRequirements String?
+  urgency            String?   @default("normal")
+  
+  // Generated Content
+  executiveSummary String?
+  scopeOfWork      String?
+  assumptions      String?
+  exclusions       String?
+  schedule         String?
+  warranty         String?
+  nextSteps        String?
+  
+  // Image
+  buildingImageUrl   String?
+  buildingImageSource String? // "places" | "streetview" | "placeholder"
+  imageCachedPath    String?
+  
+  // Totals (computed)
+  subtotal     Float
+  tax          Float
+  total        Float
+  
+  // Status
+  status      String @default("draft") // draft, sent, accepted, expired
+  validityDays Int @default(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  expiresAt   DateTime?
+  
+  // Zoho Integration
+  zohoContactId String?
+  zohoDealId    String?
+  zohoQuoteId   String?
+  
+  // PDF
+  pdfUrl       String?
+  pdfPath      String?
+
+  serviceId     String?
+  service       Service? @relation(fields: [serviceId], references: [id])
+  
+  categoryId    String?
+  category      ServiceCategory? @relation(fields: [categoryId], references: [id])
+}
+
+model ImageCache {
+  id        String   @id @default(cuid())
+  address   String   @unique
+  placeId   String?
+  imageUrl  String
+  source    String
+  fetchedAt DateTime @default(now())
+}
+
+model ZohoToken {
+  id           String   @id @default(cuid())
+  accessToken  String
+  refreshToken String
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ServiceCategory {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  icon        String?   // e.g., "🏠", "🔧", etc.
+  color       String?   // Optional: for UI styling
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  services    Service[]
+  quotes      Quote[]   // Quotes can belong to a category
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  
+  // Pricing
+  basePrice    Float
+  unitType     String?   // "fixed", "hourly", "per_sqft", etc.
+  minPrice     Float?
+  maxPrice     Float?
+  
+  // Configuration
+  categoryId  String
+  category    ServiceCategory @relation(fields: [categoryId], references: [id])
+  
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  estimatedTime String? // e.g., "2-3 weeks", "1 day"
+  defaultScope String?  // Default scope text
+  
+  // Relations
+  quotes      Quote[]   // Many quotes can use this service
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([categoryId, sortOrder])
+  @@index([isActive])
+}
